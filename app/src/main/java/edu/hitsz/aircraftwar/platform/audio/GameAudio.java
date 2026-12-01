@@ -41,7 +41,9 @@ public final class GameAudio {
     private boolean released;
 
     public GameAudio(Context context) {
+        // 只向长生命周期对象保存 applicationContext，避免 Activity 因播放器未释放而泄漏。
         Context app = context.getApplicationContext();
+        // AudioManager 是系统服务代理；取不到时后续焦点方法会安全降级为不申请。
         audioManager = (AudioManager) app.getSystemService(Context.AUDIO_SERVICE);
         settings = new AudioSettings(app);
         bgm = new BgmPlayer(app, settings.bgmVolume());
@@ -138,7 +140,7 @@ public final class GameAudio {
         bgm.resume();
     }
 
-    /** 离开游戏页：停 BGM + 释放两个播放器（AGENTS §8 生命周期）。重复调用安全。 */
+    /** Activity 最终销毁：释放播放器与 SoundPool（AGENTS §8 生命周期）。重复调用安全。 */
     public void release() {
         if (released) {
             return;
@@ -153,6 +155,7 @@ public final class GameAudio {
     // ==================== 音频焦点 ====================
 
     private AudioFocusRequest buildFocusRequest() {
+        // AudioAttributes 告诉系统这是游戏音乐，系统据此决定音量通道与焦点策略。
         AudioAttributes attributes = new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_GAME)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
@@ -169,6 +172,7 @@ public final class GameAudio {
         if (released || focusHeld || audioManager == null) {
             return;
         }
+        // 申请结果可能被拒绝；游戏逻辑不依赖音频，因此拒绝时只保持无声，不阻塞开局。
         int result = audioManager.requestAudioFocus(focusRequest);
         focusHeld = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         Log.i(TAG, "audio focus: request -> " + (focusHeld ? "granted" : "denied"));
@@ -178,6 +182,7 @@ public final class GameAudio {
         if (!focusHeld || audioManager == null) {
             return;
         }
+        // 主动交还焦点，使其他音乐应用可以恢复正常音量或继续播放。
         audioManager.abandonAudioFocusRequest(focusRequest);
         focusHeld = false;
     }

@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- application 节点描述整个进程的默认配置；没有声明权限，说明当前单机版不访问网络。 -->
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -11,12 +12,18 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.AircraftWar">
+        <!--
+          组件名以 applicationId/namespace 为基准，前导点表示包内相对类名。
+          带 MAIN/LAUNCHER intent-filter 的组件在 Android 12+ 必须显式声明 exported。
+          adjustResize 会在软键盘弹出时缩小内容区，避免昵称输入框被覆盖。
+        -->
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
+                <!-- MAIN + LAUNCHER 共同告诉系统：桌面图标启动这个 Activity。 -->
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />

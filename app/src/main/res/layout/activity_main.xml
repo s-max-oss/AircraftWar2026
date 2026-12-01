@@ -2,6 +2,7 @@
 <!--
   单 Activity 宿主（AGENTS §2 决策 9）：三页由 Navigation 换成 Fragment，
   Activity 只负责沉浸式全屏与持有全局音频实例。
+  defaultNavHost=true 让系统返回键优先交给 NavController；navGraph 指定起始页和可走路线。
 -->
 <androidx.fragment.app.FragmentContainerView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"

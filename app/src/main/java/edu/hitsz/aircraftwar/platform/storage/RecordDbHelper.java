@@ -58,6 +58,7 @@ public class RecordDbHelper extends SQLiteOpenHelper {
             "CREATE INDEX IF NOT EXISTS idx_record_difficulty_score ON " + TABLE
                     + "(" + COL_INITIAL_DIFFICULTY + ", " + COL_SCORE + " DESC);";
 
+    // DCL 单例必须配 volatile，禁止线程看到“对象已赋值但构造尚未完成”的中间状态。
     private static volatile RecordDbHelper instance;
 
     private RecordDbHelper(@NonNull Context context) {
@@ -70,6 +71,7 @@ public class RecordDbHelper extends SQLiteOpenHelper {
     }
 
     public static RecordDbHelper getInstance(@NonNull Context context) {
+        // 第一次判空避免每次取库都进入 synchronized；锁内再次判空防止并发创建两个实例。
         if (instance == null) {
             synchronized (RecordDbHelper.class) {
                 if (instance == null) {
@@ -84,6 +86,7 @@ public class RecordDbHelper extends SQLiteOpenHelper {
     public void onCreate(SQLiteDatabase db) {
         // onCreate 只在数据库文件第一次创建时调一次；表结构用显式 TEXT/INTEGER，
         // 不依赖 SQLite 的动态类型，列名与 GameRecord 字段一一对应，便于答辩时对着讲。
+        // 回调已处于 SQLiteOpenHelper 管理的建库流程中，直接使用传入 db，不能再次 getWritableDatabase。
         db.execSQL(CREATE_TABLE);
         db.execSQL(CREATE_RANKING_INDEX);
         Log.i(TAG, "onCreate: " + DB_NAME + " v" + DB_VERSION);

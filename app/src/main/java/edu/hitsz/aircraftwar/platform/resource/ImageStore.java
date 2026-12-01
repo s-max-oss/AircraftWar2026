@@ -37,10 +37,12 @@ public final class ImageStore {
     public Bitmap get(GameConfig.Sprite sprite) {
         Bitmap bitmap = cache.get(sprite);
         if (bitmap == null) {
+            // decodeResource 通过编译后的资源表读取 APK 内资源，不依赖设备上的文件路径。
             bitmap = BitmapFactory.decodeResource(resources, resIdOf(sprite));
             if (bitmap == null) {
                 throw new IllegalStateException("资源解码失败: " + sprite);
             }
+            // Bitmap 解码会分配像素内存；缓存后每帧只复用对象，禁止在渲染循环重复解码。
             cache.put(sprite, bitmap);
         }
         return bitmap;
@@ -115,6 +117,7 @@ public final class ImageStore {
             return cached;
         }
         Bitmap decoded = BitmapFactory.decodeResource(resources, resId);
+        // 背景同样按资源 id 缓存；索引用 int 是因为五张背景不在 Sprite 枚举中逐项建模。
         backgroundCache.put(resId, decoded);
         return decoded;
     }

@@ -90,6 +90,7 @@ public class RecordViewModel extends ViewModel {
     }
 
     private void load() {
+        // load 也进入同一个队列；从删除任务内部调用时，会自然排在删除之后执行。
         executor.execute(() -> {
             List<GameRecord> result;
             try {

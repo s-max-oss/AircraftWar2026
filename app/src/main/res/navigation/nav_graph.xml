@@ -6,6 +6,7 @@
   gameover 的"再来一局 / 返回主菜单"用代码 popBackStack 实现，
   不用 action —— 回退栈语义更直观，也能保证结算页不会留在栈里。
 -->
+<!-- startDestination 使 NavHost 首次创建时自动实例化菜单页，无需 Activity 手动 new Fragment。 -->
 <navigation xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/nav_graph"
@@ -16,6 +17,7 @@
         android:name="edu.hitsz.aircraftwar.ui.menu.MainMenuFragment"
         android:label="@string/menu_title">
 
+        <!-- action id 是 navigate() 使用的“路线名”，destination 是这条路线的终点。 -->
         <action
             android:id="@+id/action_menu_to_game"
             app:destination="@id/gameFragment" />

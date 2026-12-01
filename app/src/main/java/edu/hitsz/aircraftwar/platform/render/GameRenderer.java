@@ -106,8 +106,10 @@ public final class GameRenderer {
         canvas.drawBitmap(frameBuffer, null, dst, worldPaint);
 
         // 3) HUD：直接按屏幕分辨率画，保证文字清晰
+        // save/restore 把 HUD 的坐标变换限制在当前代码块，防止污染下一帧的 Canvas 状态。
         canvas.save();
         canvas.translate(offsetX, offsetY);
+        // HUD 仍用 512 宽的逻辑坐标描述，但最终由 Canvas 一次缩放到 Surface 像素。
         canvas.scale(scale, scale);
         drawHud(canvas, game);
         canvas.restore();
@@ -116,6 +118,7 @@ public final class GameRenderer {
     private void ensureBuffer() {
         if (frameBuffer == null || frameBufferHeight != GameConfig.WINDOW_HEIGHT) {
             if (frameBuffer != null && !frameBuffer.isRecycled()) {
+                // 视口高度变化时主动回收旧的大位图，避免同时占用两份 ARGB_8888 缓冲。
                 frameBuffer.recycle();
             }
             frameBuffer = Bitmap.createBitmap(GameConfig.WINDOW_WIDTH, GameConfig.WINDOW_HEIGHT,
@@ -160,6 +163,7 @@ public final class GameRenderer {
         }
         float scale = GameConfig.WINDOW_HEIGHT / (float) source.getHeight();
         int width = Math.round(source.getWidth() * scale);
+        // createScaledBitmap 只在背景/视口变化时执行；true 开启过滤，避免拉伸后的明显锯齿。
         Bitmap scaled = Bitmap.createScaledBitmap(source, width, GameConfig.WINDOW_HEIGHT, true);
         if (scaledBackground != null && !scaledBackground.isRecycled()) {
             scaledBackground.recycle();

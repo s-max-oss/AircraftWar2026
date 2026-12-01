@@ -44,12 +44,15 @@ public class TouchController {
      * @return 是否消费（按下/移动都消费，避免父容器拦截）
      */
     public boolean onTouch(MotionEvent event) {
+        // getActionMasked 去掉多指 pointer 索引位；即使以后扩展多点触控，动作类型仍能正确判断。
         int action = event.getActionMasked();
         if (action != MotionEvent.ACTION_DOWN && action != MotionEvent.ACTION_MOVE) {
             return false;
         }
+        // getX/getY 是相对 GameView 左上角的像素坐标，必须先反算，不能直接写入 core。
         if (!mapper.mapToLogic(event.getX(), event.getY(), point)) {
             // 原桌面版：超出窗口就忽略这次移动
+            // 仍返回 true 保持本次手势的事件归属；返回 false 可能让父容器中途接管。
             return true;
         }
         float x = point[0];

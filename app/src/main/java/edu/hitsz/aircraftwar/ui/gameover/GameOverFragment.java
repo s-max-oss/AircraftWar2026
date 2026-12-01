@@ -44,6 +44,7 @@ public class GameOverFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
+        // inflate 只创建结算页视图；数据库任务要等 onViewCreated 取得导航参数后再组装。
         binding = FragmentGameoverBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
@@ -89,10 +90,12 @@ public class GameOverFragment extends Fragment {
         GameRecord record = new GameRecord(0, playerName, score, kills, gameTimeMs,
                 recordTime, finalLevel, difficulty);
         RecordRepository repository = ((MainActivity) requireActivity()).records();
+        // 以当前 Fragment 为 owner：配置变化重建页面时，FragmentManager 会保留对应 ViewModelStore。
         viewModel = new ViewModelProvider(this,
                 new SimpleViewModelFactory(() -> new GameOverViewModel(repository, record)))
                 .get(GameOverViewModel.class);
         // LiveData 只在该结算页可见时回调；旋转后 ViewModel 还在，不会重复入库。
+        // 使用 viewLifecycleOwner，而不是 Fragment 本身，保证旧视图销毁后观察者自动解绑。
         viewModel.bestResult().observe(getViewLifecycleOwner(), result -> {
             if (result == null) {
                 return;
@@ -117,6 +120,7 @@ public class GameOverFragment extends Fragment {
     /** 再来一局：先把这一局（game + gameover）从回退栈清掉，再用同一难度重进游戏页。 */
     private void restart() {
         NavController navController = NavHostFragment.findNavController(this);
+        // inclusive=true 连 gameFragment 本身一起弹出，避免新一局结束后返回到上一局。
         navController.popBackStack(R.id.gameFragment, true);
 
         Bundle args = new Bundle();

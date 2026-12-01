@@ -24,7 +24,7 @@ import edu.hitsz.aircraftwar.ui.game.GameFragment;
  * 难度是**三档**（简单/普通/困难），与桌面版 {@code MainMenuPanel} 的
  * {@code JComboBox} 一一对应；游戏内 1–5 级是随时间提升的难度，不是这里的档位。
  *
- * <p>记录与排行榜在功能接入前不展示入口，避免把开发阶段标记暴露给玩家。
+ * <p>S3 已接入记录与排行榜入口；两页仍复用同一个 Activity 级 {@code RecordRepository}。
  */
 public class MainMenuFragment extends Fragment {
 
@@ -35,6 +35,7 @@ public class MainMenuFragment extends Fragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
+        // ViewBinding.inflate 同时创建 XML 视图树和类型安全的控件引用；此时还不绑定点击事件。
         binding = FragmentMenuBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
@@ -42,6 +43,7 @@ public class MainMenuFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        // Fragment 生命周期回调和点击监听都运行在主线程，可以直接更新 View。
 
         ArcadeAccessibility.asSingleChoice(binding.btnSimple);
         ArcadeAccessibility.asSingleChoice(binding.btnNormal);
@@ -116,6 +118,7 @@ public class MainMenuFragment extends Fragment {
             playerName = getString(R.string.menu_default_player);
         }
         Bundle args = new Bundle();
+        // Bundle 会跟随 Navigation 回退栈保存；比 static 字段更能承受页面重建。
         args.putString(GameFragment.ARG_PLAYER_NAME, playerName);
         args.putInt(GameFragment.ARG_DIFFICULTY, selectedDifficulty);
         NavHostFragment.findNavController(this)
@@ -124,6 +127,7 @@ public class MainMenuFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        // Fragment 对象可能仍在回退栈里，但它的 View 已销毁；清 binding 防止持有旧视图树。
         binding = null;
         super.onDestroyView();
     }

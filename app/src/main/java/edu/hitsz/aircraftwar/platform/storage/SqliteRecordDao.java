@@ -45,6 +45,7 @@ public class SqliteRecordDao implements GameRecordDao {
         // ContentValues 是 Android 对“一行键值”的封装（课件 p16 的 insert 参数）；
         // insertOrThrow 失败直接抛异常，不把 -1 悄悄带给上层。
         SQLiteDatabase db = helper.getWritableDatabase();
+        // insertOrThrow 返回 SQLite 生成的 rowid；回写实体后 Adapter 才能拿到稳定 _id。
         long id = db.insertOrThrow(RecordDbHelper.TABLE, null, toValues(record));
         record.setId((int) id);
     }
@@ -57,12 +58,14 @@ public class SqliteRecordDao implements GameRecordDao {
             return;
         }
         SQLiteDatabase db = helper.getWritableDatabase();
+        // SQLite 事务默认排他地保护这一批写入：要么全部提交，要么异常时全部回滚。
         db.beginTransaction();
         try {
             for (GameRecord record : records) {
                 long id = db.insertOrThrow(RecordDbHelper.TABLE, null, toValues(record));
                 record.setId((int) id);
             }
+            // 只做“成功标记”，真正提交发生在 finally 的 endTransaction。
             db.setTransactionSuccessful();
         } finally {
             db.endTransaction();
@@ -127,8 +130,10 @@ public class SqliteRecordDao implements GameRecordDao {
         SQLiteDatabase db = helper.getReadableDatabase();
         List<GameRecord> records = new ArrayList<>();
         // try-with-resources 保证异常路径也 close()；对比老师 demo 的 cursor.close() 只在正常路径。
+        // columns=null 表示读取全列；selectionArgs 会由 SQLite 绑定到 ?，不会作为 SQL 文本执行。
         try (Cursor cursor = db.query(RecordDbHelper.TABLE, null, selection, selectionArgs,
                 null, null, orderBy)) {
+            // Cursor 初始位置在第一行之前；moveToNext 同时完成首行定位与后续遍历。
             while (cursor.moveToNext()) {
                 records.add(fromCursor(cursor));
             }

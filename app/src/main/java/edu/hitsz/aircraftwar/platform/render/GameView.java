@@ -19,8 +19,8 @@ import edu.hitsz.aircraftwar.platform.resource.ImageStore;
  *
  * <p>迁移说明：替代桌面版 {@code Game extends JPanel} + {@code java.util.Timer}（commit 50474cc）。
  * 桌面版是"Timer 线程推进逻辑 + 事件线程 repaint"，两个线程都会碰状态；
- * 这里改成**单一循环线程**：同一线程里先 {@code tick()} 再绘制，状态只被这一个线程改，
- * 不再有竞态。UI 线程只负责 start/pause 与把触摸坐标递进来。
+ * 这里改成**单一循环线程**：敌机、子弹、碰撞等世界状态都在同一线程先 {@code tick()} 再绘制。
+ * UI 线程只负责生命周期与触摸；触摸会更新英雄坐标，因此不把“绝对无并发”作为设计保证。
  *
  * <p>坐标映射：逻辑画布宽固定 512、高按屏幕比例注入（见 {@link GameConfig#WINDOW_HEIGHT}），
  * 触摸坐标反向换算，游戏内数值一律不改——这样不同分辨率手机上判定与桌面版一致。
@@ -31,6 +31,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     private final ImageStore images;
     private final GameRenderer renderer;
 
+    // UI 线程写、game-loop 线程读；volatile 保证停止信号对循环线程立即可见。
     private volatile boolean running;
     private Thread loopThread;
 
@@ -48,13 +49,15 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     public GameView(Context context, AttributeSet attrs) {
         super(context, attrs);
         holder = getHolder();
+        // Surface 的创建/尺寸变化/销毁都由系统通知 Callback，不能假设构造完成就能 lockCanvas。
         holder.addCallback(this);
         images = new ImageStore(context.getResources());
         renderer = new GameRenderer(images);
     }
 
     /**
-     * 绑定逻辑层。必须在 {@link #surfaceCreated} 之后调用（持有 Surface 前不启动循环）。
+     * 绑定逻辑层。应在 View 加入窗口、触发 {@link #surfaceCreated} 之前调用，
+     * 保证循环线程启动时已经有可推进和绘制的游戏对象。
      *
      * @param game 具体难度实例
      */
@@ -65,12 +68,14 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
 
     @Override
     public void surfaceCreated(SurfaceHolder surfaceHolder) {
+        // 只有收到 surfaceCreated 后 Surface 才可绘制；构造函数和 onAttachedToWindow 都不能替代此判断。
         // Surface 缓冲按视口比例固定，但宽度压到 720：铺满屏幕的同时，
         // 每帧只写 720×1600 ≈ 1.15M 像素，而不是 1080×2400 ≈ 2.6M。
         // S1 实测过"画满整屏"就是 12fps 的元凶，放大交给系统合成器最省。
         int surfaceWidth = Math.max(GameConfig.WINDOW_WIDTH, Math.min(720, getWidth()));
         int surfaceHeight = Math.round(surfaceWidth * (float) GameConfig.WINDOW_HEIGHT
                 / GameConfig.WINDOW_WIDTH);
+        // 固定的是 Surface 后台缓冲尺寸，不是 View 在布局中的尺寸；系统负责把缓冲合成到 View。
         surfaceHolder.setFixedSize(surfaceWidth, surfaceHeight);
         running = true;
         loopThread = new Thread(this, "game-loop");
@@ -79,11 +84,13 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
 
     @Override
     public void surfaceChanged(SurfaceHolder surfaceHolder, int format, int width, int height) {
+        // width/height 是 Surface 缓冲尺寸；触摸发生在 View 坐标系，所以换算仍使用 getWidth()。
         updateViewport();
     }
 
     @Override
     public void surfaceDestroyed(SurfaceHolder surfaceHolder) {
+        // Surface 即将失效，必须先让 loopThread 退出，之后才允许系统回收底层缓冲。
         stopLoop();
     }
 
@@ -142,6 +149,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     private void renderFrame() {
         Canvas canvas = null;
         try {
+            // lockCanvas 取得 Surface 的后备缓冲并加锁；可能因 Surface 正在变化而返回 null。
             canvas = holder.lockCanvas();
             if (canvas != null && game != null) {
                 // Surface 宽度是 720、逻辑宽 512：缩放由渲染层一次性完成，不再有 letterbox 偏移
@@ -150,6 +158,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
             }
         } finally {
             if (canvas != null) {
+                // 无论绘制是否异常都要提交/解锁，否则后续帧无法再次取得 Canvas。
                 holder.unlockCanvasAndPost(canvas);
             }
         }
@@ -181,6 +190,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         if (touchController == null) {
             return super.onTouchEvent(event);
         }
+        // 返回 true 表示本 View 持续接收本次手势后续事件；未处理的事件再交给父类默认逻辑。
         return touchController.onTouch(event) || super.onTouchEvent(event);
     }
 
@@ -204,6 +214,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         running = false;
         if (loopThread != null) {
             try {
+                // join 等待线程真正离开 run；只改 running 而不等，Surface 销毁后仍可能多画一帧。
                 loopThread.join(1000);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();

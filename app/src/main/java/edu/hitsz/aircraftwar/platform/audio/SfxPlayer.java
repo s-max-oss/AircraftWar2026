@@ -54,6 +54,7 @@ public final class SfxPlayer {
                 .setAudioAttributes(attributes)
                 .build();
         pool.setOnLoadCompleteListener((soundPool, sampleId, status) -> {
+            // load 只返回任务 id；真正可播放要等系统解码线程通过此回调报告 status=0。
             if (status == 0) {
                 readySamples.add(sampleId);
             } else {
@@ -70,6 +71,7 @@ public final class SfxPlayer {
     }
 
     private void load(Context context, int resId) {
+        // 第三个参数是兼容保留的 priority，现代 Android 不依据它调度；统一传 1。
         int sampleId = pool.load(context, resId, 1);
         sampleIds.put(resId, sampleId);
         sampleToRes.put(sampleId, resId);
@@ -86,6 +88,7 @@ public final class SfxPlayer {
         if (sampleId == null || !readySamples.contains(sampleId)) {
             return;
         }
+        // 左/右音量相同；priority=1；loop=0 表示只播一次；rate=1f 表示原速。
         pool.play(sampleId, volume, volume, 1, 0, 1f);
     }
 
@@ -99,6 +102,7 @@ public final class SfxPlayer {
 
     public void release() {
         released = true;
+        // release 同时停止所有 stream 并释放 native 音频资源；之后不能再次 load/play。
         pool.release();
     }
 }

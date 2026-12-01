@@ -22,6 +22,7 @@ public final class SimpleViewModelFactory implements ViewModelProvider.Factory {
     @Override
     @SuppressWarnings("unchecked")
     public <T extends ViewModel> T create(@NonNull Class<T> modelClass) {
+        // ViewModelProvider 只在对应 Store 中没有实例时调用 Factory；配置变化通常直接返回旧实例。
         ViewModel viewModel = creator.get();
         if (!modelClass.isInstance(viewModel)) {
             throw new IllegalArgumentException(

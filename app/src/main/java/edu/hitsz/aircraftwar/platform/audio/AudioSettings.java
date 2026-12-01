@@ -38,6 +38,7 @@ public final class AudioSettings {
     }
 
     public void setMusicEnabled(boolean enabled) {
+        // apply 异步安排磁盘落盘但立即更新内存值，适合不需要同步确认结果的 UI 开关。
         prefs.edit().putBoolean(KEY_ENABLED, enabled).apply();
     }
 

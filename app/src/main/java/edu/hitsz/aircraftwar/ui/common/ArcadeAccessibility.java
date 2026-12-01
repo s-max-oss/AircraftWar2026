@@ -12,6 +12,7 @@ public final class ArcadeAccessibility {
     }
 
     public static void asButton(View view) {
+        // 自绘 TextView 外观不变，只覆盖无障碍节点的“控件角色”，让 TalkBack 按按钮朗读。
         view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override
             public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
@@ -22,6 +23,7 @@ public final class ArcadeAccessibility {
     }
 
     public static void asSingleChoice(View view) {
+        // 难度胶囊视觉上用 selected 表示选中，这里把同一状态同步给读屏语义。
         view.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override
             public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {

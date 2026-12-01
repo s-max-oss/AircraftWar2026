@@ -29,8 +29,8 @@ import java.util.concurrent.CopyOnWriteArrayList;
  * {@code JPanel} 绘制（→ {@code platform/render}）、{@code Timer}（→ 渲染线程）、
  * {@code JFrame} 换面板（→ {@code ui} 导航）、{@code SoundManager}（→ {@link GameEvents}）。
  *
- * <p>TODO 级遗留：碰撞三段循环仍在本类内，拆 {@code CollisionSystem} 与难度 Profile 化
- * 一起排到 S2（见 {@code docs/03-实验二说明.md} 遗留问题）——先保证等价平移跑通。
+ * <p>遗留：碰撞三段循环仍在本类内。S2/S3 为避免改变已验证玩法没有拆
+ * {@code CollisionSystem}；当前按 AGENTS 待办推迟到 S7 评估。
  *
  * @author hitsz
  */
@@ -111,6 +111,7 @@ public abstract class GameLogic implements BattleContext {
      * 开局（对应桌面版 {@code action()} 里的 BGM 播放）。
      */
     public void start() {
+        // core 只发“开局”事件；Android 的 MediaPlayer、音频焦点与生命周期由 UI/platform 实现。
         events.onBgmStart();
     }
 
@@ -349,6 +350,7 @@ public abstract class GameLogic implements BattleContext {
     protected void checkResultAction() {
         if (heroAircraft.getHp() <= 0 && !gameOverFlag) {
             gameOverFlag = true;
+            // 该回调发生在 game-loop 线程；Android UI 必须通过 Handler 切回主线程再导航。
             events.onGameOver();
         }
     }

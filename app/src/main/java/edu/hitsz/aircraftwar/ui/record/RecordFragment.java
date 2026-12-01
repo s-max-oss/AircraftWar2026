@@ -75,6 +75,7 @@ public class RecordFragment extends Fragment {
 
         // 造数入口只在 debug 构建出现：release 包不暴露 1000 条测试数据按钮。
         if (isDebuggable()) {
+            // FLAG_DEBUGGABLE 来自当前安装包的 build type；release 即使布局含按钮也不会显示。
             binding.btnSeed.setVisibility(View.VISIBLE);
             binding.btnSeed.setOnClickListener(v -> {
                 viewModel.seedSamples(SEED_COUNT);

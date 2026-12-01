@@ -50,6 +50,7 @@ public class RecordListAdapter extends BaseAdapter {
     public void submit(List<GameRecord> records) {
         // Adapter 只负责“数据变了，通知列表刷新”；查询/排序在 ViewModel 的 Executor 里完成。
         items = records == null ? Collections.emptyList() : records;
+        // LiveData 观察者运行在主线程，因此这里满足 notifyDataSetChanged 的 UI 线程要求。
         notifyDataSetChanged();
     }
 
@@ -65,13 +66,13 @@ public class RecordListAdapter extends BaseAdapter {
         return items.get(position);
     }
 
-    /** 主键来自 SQLite 的 _id；配合 hasStableIds=true，ListView 可保持选中/滚动位置。 */
+    /** 主键来自 SQLite 的 _id；配合 hasStableIds=true，ListView 能识别刷新前后的同一数据项。 */
     @Override
     public long getItemId(int position) {
         return items.get(position).getId();
     }
 
-    /** BaseAdapter 默认 false；我们的行 id 稳定，显式打开才能让 ListView 利用它。 */
+    /** BaseAdapter 默认 false；我们的行 id 来自数据库且不会因删除重排，可显式声明稳定。 */
     @Override
     public boolean hasStableIds() {
         return true;
@@ -86,10 +87,12 @@ public class RecordListAdapter extends BaseAdapter {
         View view = convertView;
         ViewHolder holder;
         if (view == null) {
+            // inflate(..., parent, false) 读取父容器 LayoutParams，但不立即挂到 ListView。
             view = inflater.inflate(R.layout.item_record, parent, false);
             holder = new ViewHolder(view);
             view.setTag(holder);
         } else {
+            // convertView 是 ListView 回收的离屏行；从 tag 取缓存控件，避免重复 findViewById。
             holder = (ViewHolder) view.getTag();
         }
 

@@ -20,6 +20,7 @@ public final class RecordDaoFactory {
     }
 
     public static GameRecordDao create(Context context) {
+        // FilesDir 与 SQLiteOpenHelper 都不需要页面 Context；转为 applicationContext 避免泄漏 Activity。
         Context appContext = context.getApplicationContext();
         if (USE_FILE_STORE) {
             return new FileRecordDao(appContext.getFilesDir());

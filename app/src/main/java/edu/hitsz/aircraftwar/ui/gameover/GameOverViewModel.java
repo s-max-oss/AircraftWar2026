@@ -35,6 +35,7 @@ public class GameOverViewModel extends ViewModel {
         }
     }
 
+    // MutableLiveData 只在 ViewModel 内部写；页面拿到的是只读 LiveData，不能反向改状态。
     private final MutableLiveData<BestResult> bestResult = new MutableLiveData<>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
@@ -54,6 +55,7 @@ public class GameOverViewModel extends ViewModel {
             }
             int best = Math.max(previousBest, record.getScore());
             boolean newRecord = saved && record.getScore() > previousBest;
+            // 当前在 Executor 线程，必须 postValue；它会把通知投递到主线程的观察者。
             bestResult.postValue(new BestResult(best, newRecord, saved));
         });
     }

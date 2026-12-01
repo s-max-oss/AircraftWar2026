@@ -65,10 +65,12 @@ public class RankingFragment extends Fragment {
                 .get(RankingViewModel.class);
 
         adapter = new RecordListAdapter(requireContext(), true, this::deleteRecord);
+        // setAdapter 建立 ListView→Adapter 的拉取关系；列表需要行时会回调 getView。
         binding.listRanking.setAdapter(adapter);
         // 0 条时 ListView 自动显示 emptyState（课件 p4 的“暂无记录”空态）。
         binding.listRanking.setEmptyView(binding.emptyState);
 
+        // LiveData 在主线程分发，render 内可安全调用 Adapter.notifyDataSetChanged。
         viewModel.items().observe(getViewLifecycleOwner(), this::render);
 
         // 四个胶囊对应 0/1/2/3；0 是“全部”，与 RecordRepository.ALL_DIFFICULTIES 一致。

@@ -59,6 +59,7 @@ public class GameFragment extends Fragment implements GameEvents {
     private FragmentGameBinding binding;
     private GameView gameView;
     private GameLogic game;
+    // 明确绑定主线程 Looper：game-loop 的回调只能通过它更新 View 或执行导航。
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private OnBackPressedCallback backCallback;
@@ -73,6 +74,7 @@ public class GameFragment extends Fragment implements GameEvents {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
+        // Fragment 的“对象生命周期”长于“视图生命周期”，因此 binding 只在两者之间有效。
         binding = FragmentGameBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
@@ -88,8 +90,10 @@ public class GameFragment extends Fragment implements GameEvents {
         applyViewport();
 
         game = createGame();
+        // GameView 是运行时创建的 SurfaceView；XML 只预留 FrameLayout 容器。
         gameView = new GameView(requireContext());
         gameView.setGame(game);
+        // addView 必须在主线程调用；MATCH_PARENT 让 Surface 覆盖整个战场容器。
         binding.gameContainer.addView(gameView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
@@ -108,6 +112,7 @@ public class GameFragment extends Fragment implements GameEvents {
                 }
             }
         };
+        // 绑定 viewLifecycleOwner 后，视图销毁时 Dispatcher 会自动禁用这条回调。
         requireActivity().getOnBackPressedDispatcher()
                 .addCallback(getViewLifecycleOwner(), backCallback);
 
@@ -142,6 +147,7 @@ public class GameFragment extends Fragment implements GameEvents {
      * 飞机尺寸与碰撞判定都不变（宽度没动）。
      */
     private void applyViewport() {
+        // DisplayMetrics 是当前资源配置下的物理像素；这里只取宽高比例，不把像素直接带进 core。
         DisplayMetrics metrics = getResources().getDisplayMetrics();
         if (metrics.widthPixels <= 0) {
             return;
@@ -186,7 +192,7 @@ public class GameFragment extends Fragment implements GameEvents {
     @Override
     public void onPause() {
         super.onPause();
-        // 绘制线程必须停：切后台还在跑就是白烧电，验收也会用 Logcat 里的 fps 日志抓这条
+        // Fragment 不再处于 RESUMED 时 Surface 可能很快被销毁；先停循环，避免后台耗电和无效绘制。
         gameView.pause();
         if (!paused && !gameOverHandled) {
             pausedByLifecycle = true;
@@ -208,6 +214,7 @@ public class GameFragment extends Fragment implements GameEvents {
 
     @Override
     public void onDestroyView() {
+        // 移除延迟导航：否则 2 秒计时结束后可能访问已经销毁的 Fragment 视图。
         mainHandler.removeCallbacksAndMessages(null);
         if (backCallback != null) {
             backCallback.remove();
@@ -264,11 +271,13 @@ public class GameFragment extends Fragment implements GameEvents {
     @Override
     public void onGameOver() {
         audio().playGameOver();
+        // post 只负责“尽快回主线程”；Runnable 执行前再次判 binding，处理页面已退出的竞态。
         mainHandler.post(() -> {
             if (binding != null) {
                 binding.btnPause.setVisibility(View.GONE);
             }
         });
+        // postDelayed 不是阻塞 game-loop；它只是把导航任务登记到主线程消息队列的未来时刻。
         mainHandler.postDelayed(this::showGameOver, GAME_OVER_DELAY_MS);
     }
 
@@ -278,6 +287,7 @@ public class GameFragment extends Fragment implements GameEvents {
         if (gameOverHandled || binding == null || !isAdded()) {
             return;
         }
+        // NavController 只应在 Fragment 可交互时改回退栈；后台状态先记账，onResume 再处理。
         if (!isResumed()) {
             // App 在后台时不跳页：回前台再跳，避免在不可见状态下改回退栈
             pendingGameOver = true;
@@ -287,6 +297,7 @@ public class GameFragment extends Fragment implements GameEvents {
         gameView.pause();
 
         Bundle args = new Bundle();
+        // 结算页只接收快照，不持有 GameLogic；这样游戏 Surface 销毁后仍能独立展示结果。
         args.putString(ARG_PLAYER_NAME, game.getUserName());
         args.putInt(ARG_DIFFICULTY, game.getInitialDifficulty());
         args.putInt(GameOverArgs.SCORE, game.getScore());

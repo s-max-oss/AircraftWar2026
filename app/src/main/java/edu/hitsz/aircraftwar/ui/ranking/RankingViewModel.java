@@ -26,6 +26,7 @@ public class RankingViewModel extends ViewModel {
     private static final String TAG = "RankingViewModel";
 
     private final RecordRepository repository;
+    // 单线程队列让查询/删除严格按提交顺序执行，SQLite 不会被本页面并发访问。
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final AtomicInteger requestSeq = new AtomicInteger();
     private final MutableLiveData<List<GameRecord>> items =
@@ -57,6 +58,7 @@ public class RankingViewModel extends ViewModel {
 
     public void delete(GameRecord record) {
         // 删完立刻按当前筛选重查：排名/计数都由数据库重新算，不在内存里做“减一”。
+        // execute 立即返回主线程；实际 SQL 在 Executor 的工作线程中运行。
         executor.execute(() -> {
             try {
                 repository.remove(record.getId());

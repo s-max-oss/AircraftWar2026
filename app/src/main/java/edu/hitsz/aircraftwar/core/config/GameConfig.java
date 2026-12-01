@@ -11,7 +11,7 @@ package edu.hitsz.aircraftwar.core.config;
  * 注入，逻辑层只需要知道"这张图多大"，所以尺寸进常量、图片对象不进 core。
  *
  * <p>暂未收进来的：各难度档的攻防数值（基础攻击力、敌机数量上限、随难度提升的调整表）仍留在
- * 三个难度子类里，属 S2 的 Profile 化重构，见 {@code docs/03-实验二说明.md}「遗留问题」。
+ * 三个难度子类里。S2/S3 均未做 Profile 化，当前按 AGENTS 待办推迟到 S7 评估。
  *
  * @author hitsz
  */

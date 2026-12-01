@@ -36,6 +36,7 @@ public final class BgmPlayer {
 
     private final Context appContext;
     private final float volume;
+    // MediaPlayer 创建在 loader 线程，字段接管与状态应用统一投递到主线程，避免加载完成竞态。
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService loader = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "bgm-loader");
@@ -59,9 +60,11 @@ public final class BgmPlayer {
 
     /** 预热：后台创建两个 MediaPlayer，准备好后回主线程按当前期望状态补播。 */
     public void preloadAsync() {
+        // MediaPlayer.create 会同步完成 prepare；放入单线程 Executor，避免首屏主线程被 WAV 解码准备阻塞。
         loader.execute(() -> {
             MediaPlayer normal = createLooping(R.raw.bgm);
             MediaPlayer boss = createLooping(R.raw.bgm_boss);
+            // 回主线程发布播放器对象；若 Activity 已销毁，就立即释放刚创建的本地对象。
             mainHandler.post(() -> {
                 if (released) {
                     releaseQuietly(normal);
@@ -116,7 +119,9 @@ public final class BgmPlayer {
 
     public void release() {
         released = true;
+        // shutdownNow 阻止尚未开始的加载；已经完成的对象仍由下方 releaseQuietly 兜底。
         loader.shutdownNow();
+        // 移除“加载完成后接管”等待任务，防止释放后再次把播放器挂回字段。
         mainHandler.removeCallbacksAndMessages(null);
         releaseQuietly(normalPlayer);
         releaseQuietly(bossPlayer);
@@ -161,6 +166,7 @@ public final class BgmPlayer {
     }
 
     private MediaPlayer createLooping(int resId) {
+        // create(context, resId) 等价于 new + setDataSource + prepare 的便捷同步 API。
         MediaPlayer player = MediaPlayer.create(appContext, resId);
         if (player == null) {
             Log.e(TAG, "bgm: 资源创建失败 resId=" + resId);
