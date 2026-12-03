@@ -25,16 +25,20 @@ public class RankingViewModel extends ViewModel {
 
     private static final String TAG = "RankingViewModel";
 
+    /** 页面依赖仓库抽象，不直接持有 SQLiteDatabase 或 Cursor。 */
     private final RecordRepository repository;
     // 单线程队列让查询/删除严格按提交顺序执行，SQLite 不会被本页面并发访问。
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    /** 跨主线程/Executor 安全递增的查询版本号。 */
     private final AtomicInteger requestSeq = new AtomicInteger();
     private final MutableLiveData<List<GameRecord>> items =
             new MutableLiveData<>(Collections.emptyList());
 
+    /** 主线程写、后台任务读取；volatile 保证筛选值对工作线程可见。 */
     private volatile int difficulty = RecordRepository.ALL_DIFFICULTIES;
 
     public RankingViewModel(RecordRepository repository) {
+        // 保存依赖后立即加载“全部难度”初始列表。
         this.repository = repository;
         load();
     }
@@ -45,13 +49,16 @@ public class RankingViewModel extends ViewModel {
     }
 
     public int currentDifficulty() {
+        // Fragment 重建后用它恢复四个筛选胶囊的选中态。
         return difficulty;
     }
 
     public void selectDifficulty(int newDifficulty) {
         if (difficulty == newDifficulty) {
+            // 重复点击当前筛选不提交无意义查询。
             return;
         }
+        // 先更新筛选事实，再让 load 捕获这次请求值。
         difficulty = newDifficulty;
         load();
     }
@@ -71,6 +78,7 @@ public class RankingViewModel extends ViewModel {
 
     private void load() {
         // 每次筛选变化发一个序号；旧请求即使后返回也不能覆盖新筛选的结果。
+        // seq 与 requested 都是本次请求快照，后台执行时不受之后点击直接篡改。
         int seq = requestSeq.incrementAndGet();
         int requested = difficulty;
         executor.execute(() -> {
@@ -85,6 +93,7 @@ public class RankingViewModel extends ViewModel {
                 // postValue：从 Executor 线程回主线程；setValue 只能在主线程调。
                 items.postValue(result);
             }
+            // 序号不一致说明用户已选择别的筛选；旧结果直接丢弃。
         });
     }
 

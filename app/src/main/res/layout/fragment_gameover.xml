@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 结算页只展示导航快照；数据库保存结果通过 ViewModel/LiveData 更新最佳分区域。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/arcade_paper">
 
+    <!-- 纯装饰背景从无障碍树排除，避免 TalkBack 朗读无意义图片。 -->
     <ImageView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -17,6 +19,7 @@
         android:layout_height="match_parent"
         android:background="@drawable/bg_arcade_wash" />
 
+    <!-- 结算信息较长，ScrollView 保证 320dp 与横向受限设备仍能访问底部按钮。 -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"

@@ -120,27 +120,40 @@ public abstract class GameLogic implements BattleContext {
      * 顺序与桌面版 {@code TimerTask} 完全一致。
      */
     public void tick() {
+        // 把毫秒换成整秒，作为随时间提升难度的输入；不足一秒的部分直接截断。
         long gameTime = (System.currentTimeMillis() - gameStartTime) / 1000;
 
+        // 先更新难度，本帧后续生成、射速和伤害都读取最新等级参数。
         updateDifficultyLevel(gameTime);
+        // 仅在等级变化时输出参数，便于验收核对动态难度而不刷屏。
         printDifficultyInfo();
 
+        // 每个固定 tick 把生成计数器加一，达到周期才生成一批敌机。
         enemySpawnCounter++;
         if (enemySpawnCounter >= enemySpawnCycle) {
+            // 归零后开始下一轮完整周期，不让计数无限增长。
             enemySpawnCounter = 0;
+            // 具体生成哪类敌机由 Simple/Normal/Hard 子类实现模板方法。
             spawnEnemyAircrafts();
         }
 
+        // 射击必须先于移动：新生成的子弹会在同一 tick 立刻向前走一步。
         heroShootAction();
         enemyShootAction();
+        // 三类飞行对象分别推进，所有坐标变化都发生在碰撞检测之前。
         bulletsMoveAction();
         aircraftsMoveAction();
         dropsMoveAction();
+        // 使用移动后的本帧位置做碰撞，命中后只标记 vanish，不在遍历中直接删列表。
         crashCheckAction();
+        // 碰撞遍历结束后统一移除失效对象，避免 ConcurrentModificationException。
         postProcessAction();
+        // 检查英雄强化道具是否到期，恢复原射击策略/火力。
         heroAircraft.checkPowerUpExpiration();
+        // 冰冻计时递减，并同步更新仍在场敌机/敌弹的冻结状态。
         updateFreezeState();
 
+        // 所有伤害结算完成后再判断英雄死亡，保证本帧状态完整落定。
         checkResultAction();
     }
 
@@ -170,25 +183,34 @@ public abstract class GameLogic implements BattleContext {
     protected abstract int getBossHp();
 
     protected void heroShootAction() {
+        // 固定帧计数代替真实时间定时器，使射击节奏与 tick 保持确定性。
         shootHeroCounter++;
+        // 升级管理器给出射速加成，例如加成越大，实际周期越短。
         double speedBonus = levelManager.getShootSpeedBonus();
+        // 除以 1+bonus 把基础周期换算为当前周期。
         double currentShootCycle = shootHeroCycle / (1 + speedBonus);
         if (shootHeroCounter >= currentShootCycle) {
+            // 达到周期后归零，并让英雄当前 ShootStrategy 创建子弹集合。
             shootHeroCounter = 0;
             List<BaseBullet> bullets = heroAircraft.shoot();
+            // 新子弹加入世界集合，后续 bulletsMoveAction 和 Renderer 都读取它。
             heroBullets.addAll(bullets);
         }
     }
 
     protected void enemyShootAction() {
+        // 所有敌机共享同一个射击周期计数器。
         shootEnemyCounter++;
         if (shootEnemyCounter >= shootEnemyCycle) {
             shootEnemyCounter = 0;
             for (AbstractAircraft enemy : enemyAircrafts) {
+                // 每架敌机按自身策略产生 0..n 发子弹。
                 List<BaseBullet> bullets = enemy.shoot();
                 for (BaseBullet bullet : bullets) {
+                    // 子类动态难度修改 baseEnemyPower，这里把增量叠到子弹基础伤害上。
                     bullet.setPower(bullet.getPower() + baseEnemyPower - GameConfig.BASE_ENEMY_POWER);
                 }
+                // 调整伤害后再一次性加入敌弹集合。
                 enemyBullets.addAll(bullets);
             }
         }
@@ -320,6 +342,7 @@ public abstract class GameLogic implements BattleContext {
     }
 
     protected void postProcessAction() {
+        // removeIf 在遍历/碰撞全部结束后执行，集中清掉越界、命中或死亡对象。
         heroBullets.removeIf(AbstractFlyingObject::notValid);
         enemyBullets.removeIf(AbstractFlyingObject::notValid);
         enemyAircrafts.removeIf(AbstractFlyingObject::notValid);
@@ -349,6 +372,7 @@ public abstract class GameLogic implements BattleContext {
 
     protected void checkResultAction() {
         if (heroAircraft.getHp() <= 0 && !gameOverFlag) {
+            // 标志先置位，后续 tick 即使再次检查也只触发一次结算事件。
             gameOverFlag = true;
             // 该回调发生在 game-loop 线程；Android UI 必须通过 Handler 切回主线程再导航。
             events.onGameOver();

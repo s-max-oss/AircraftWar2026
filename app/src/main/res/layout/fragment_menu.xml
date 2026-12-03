@@ -5,6 +5,7 @@
     android:layout_height="match_parent"
     android:background="@color/arcade_ink">
 
+    <!-- 装饰背景不向无障碍树暴露；centerCrop 保持比例并裁掉超出部分。 -->
     <ImageView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -13,11 +14,13 @@
         android:scaleType="centerCrop"
         android:src="@drawable/bg2" />
 
+    <!-- 半透明 wash 提高前景文字对复杂背景的对比度。 -->
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@drawable/bg_arcade_wash" />
 
+    <!-- 小屏/软键盘弹出时仍可滚到开始按钮；ScrollView 只允许一个直接子布局。 -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -33,6 +36,7 @@
             android:paddingTop="14dp"
             android:paddingBottom="12dp">
 
+            <!-- 顶部横排：昵称 EditText 占剩余空间，音乐 ImageButton 固定触摸尺寸。 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="48dp"

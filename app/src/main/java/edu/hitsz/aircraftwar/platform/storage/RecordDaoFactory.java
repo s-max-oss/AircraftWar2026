@@ -17,14 +17,17 @@ public final class RecordDaoFactory {
     private static final boolean USE_FILE_STORE = false;
 
     private RecordDaoFactory() {
+        // 工具类不允许实例化，所有选择逻辑通过静态 create 入口完成。
     }
 
     public static GameRecordDao create(Context context) {
         // FilesDir 与 SQLiteOpenHelper 都不需要页面 Context；转为 applicationContext 避免泄漏 Activity。
         Context appContext = context.getApplicationContext();
         if (USE_FILE_STORE) {
+            // 文件实现把序列化文件放在应用 filesDir，同样不需要存储权限。
             return new FileRecordDao(appContext.getFilesDir());
         }
+        // 正式分支返回手写 SQLiteOpenHelper/DAO 实现。
         return new SqliteRecordDao(appContext);
     }
 }

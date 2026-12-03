@@ -18,22 +18,27 @@ public class RecordRepository {
     /** 排行榜“全部难度”的筛选值；1/2/3 是主菜单三档。 */
     public static final int ALL_DIFFICULTIES = 0;
 
+    /** 面向 core 接口编程；实际可注入 SQLite 或文件实现。 */
     private final GameRecordDao dao;
 
     public RecordRepository(GameRecordDao dao) {
+        // 构造器注入把“选择存储实现”和“调用存储能力”分开。
         this.dao = dao;
     }
 
     public void add(GameRecord record) {
+        // 仓库不重写插入规则，直接把单条实体交给 DAO。
         dao.addRecord(record);
     }
 
     public void addAll(List<GameRecord> records) {
+        // 批量入口保留到 DAO，SQLite 实现可使用一个事务优化。
         dao.addRecords(records);
     }
 
     /** 记录页：全部记录，按记录时间倒序。 */
     public List<GameRecord> all() {
+        // 排序契约由 DAO 实现：记录时间倒序。
         return dao.getAllRecords();
     }
 
@@ -47,14 +52,17 @@ public class RecordRepository {
     }
 
     public int bestScore(int initialDifficulty) {
+        // 结算页只关心某个开局难度的历史最高分。
         return dao.getBestScore(initialDifficulty);
     }
 
     public void remove(int id) {
+        // 用稳定数据库主键删除，不用列表位置或当前排名删除。
         dao.removeRecord(id);
     }
 
     public void clear() {
+        // 清空确认属于 UI 职责；仓库只执行已经确认的操作。
         dao.clearAllRecords();
     }
 }

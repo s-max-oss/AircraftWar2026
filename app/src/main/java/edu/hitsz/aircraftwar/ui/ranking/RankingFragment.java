@@ -32,14 +32,18 @@ import edu.hitsz.aircraftwar.ui.common.SimpleViewModelFactory;
  */
 public class RankingFragment extends Fragment {
 
+    /** 排行榜视图树的类型安全引用。 */
     private FragmentRankingBinding binding;
+    /** ListView 的行创建与数据绑定器。 */
     private RecordListAdapter adapter;
+    /** 筛选状态和异步数据库查询的持有者。 */
     private RankingViewModel viewModel;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
                              @Nullable Bundle savedInstanceState) {
+        // false 表示只按父容器参数创建 View，不由 inflater 立即挂载；FragmentManager 会负责挂载。
         binding = FragmentRankingBinding.inflate(inflater, container, false);
         return binding.getRoot();
     }
@@ -48,15 +52,18 @@ public class RankingFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        // XML 中的 TextView 为实现街机外观，代码补充按钮/单选项语义。
         ArcadeAccessibility.asButton(binding.btnBack);
         ArcadeAccessibility.asSingleChoice(binding.chipAll);
         ArcadeAccessibility.asSingleChoice(binding.chipSimple);
         ArcadeAccessibility.asSingleChoice(binding.chipNormal);
         ArcadeAccessibility.asSingleChoice(binding.chipHard);
 
+        // popBackStack 返回创建排行榜之前的菜单页，不新建一份菜单。
         binding.btnBack.setOnClickListener(v ->
                 NavHostFragment.findNavController(this).popBackStack());
 
+        // Activity 提供全局唯一仓库，两个列表页与结算页访问同一数据库。
         RecordRepository repository = ((MainActivity) requireActivity()).records();
         // ViewModel 跟着 Fragment 生命周期；LiveData 只在页面 STARTED 后回调，
         // 旋转/回前台不会在主线程重新查库（查询在 ViewModel 的 Executor 里）。
@@ -64,6 +71,7 @@ public class RankingFragment extends Fragment {
                 new SimpleViewModelFactory(() -> new RankingViewModel(repository)))
                 .get(RankingViewModel.class);
 
+        // true 开启排行榜模式：按位置显示名次并高亮第一名。
         adapter = new RecordListAdapter(requireContext(), true, this::deleteRecord);
         // setAdapter 建立 ListView→Adapter 的拉取关系；列表需要行时会回调 getView。
         binding.listRanking.setAdapter(adapter);
@@ -83,11 +91,13 @@ public class RankingFragment extends Fragment {
     }
 
     private void render(List<GameRecord> records) {
+        // 先交给 Adapter 刷新行，再同步更新页面总数文案。
         adapter.submit(records);
         binding.textCount.setText(getString(R.string.ranking_count, records.size()));
     }
 
     private void selectFilter(int difficulty) {
+        // 立即更新点击反馈；真实数据随后由 LiveData 异步送达。
         renderFilter(difficulty);
         viewModel.selectDifficulty(difficulty);
     }
@@ -101,12 +111,14 @@ public class RankingFragment extends Fragment {
     }
 
     private static void applyChip(TextView chip, boolean selected) {
+        // 两套 drawable 给出明确视觉反馈，selected 属性供无障碍服务读取。
         chip.setBackgroundResource(selected
                 ? R.drawable.bg_arcade_selected : R.drawable.bg_arcade_pill);
         chip.setSelected(selected);
     }
 
     private void deleteRecord(GameRecord record) {
+        // ViewModel 用数据库主键删除；Toast 只说明请求已提交。
         viewModel.delete(record);
         Toast.makeText(requireContext(), R.string.record_deleted, Toast.LENGTH_SHORT).show();
     }
@@ -114,6 +126,7 @@ public class RankingFragment extends Fragment {
     @Override
     public void onDestroyView() {
         // ViewBinding 持有整棵视图树；Fragment 视图销毁必须置空，否则页面不可见时仍持有 View。
+        // Adapter 保存 Context 和行回调，也随 View 一起解除引用。
         binding = null;
         adapter = null;
         super.onDestroyView();

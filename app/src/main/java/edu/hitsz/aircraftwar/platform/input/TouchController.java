@@ -28,11 +28,15 @@ public class TouchController {
         boolean mapToLogic(float viewX, float viewY, float[] out);
     }
 
+    /** 被控制的 core 英雄机；控制器只改它的位置，不推进其他游戏状态。 */
     private final HeroAircraft hero;
+    /** 由 GameView 实现的坐标转换策略，隔离屏幕尺寸细节。 */
     private final Mapper mapper;
+    /** 重用输出数组，避免每个 MOVE 事件都分配一个临时对象。 */
     private final float[] point = new float[2];
 
     public TouchController(HeroAircraft hero, Mapper mapper) {
+        // 构造后两项依赖不再改变，保证一次手势始终操作同一架飞机和同一坐标系。
         this.hero = hero;
         this.mapper = mapper;
     }
@@ -55,11 +59,13 @@ public class TouchController {
             // 仍返回 true 保持本次手势的事件归属；返回 false 可能让父容器中途接管。
             return true;
         }
+        // Mapper 已把像素转换为逻辑单位，这里再做逻辑画布边界检查。
         float x = point[0];
         float y = point[1];
         if (x < 0 || x > GameConfig.WINDOW_WIDTH || y < 0 || y > GameConfig.WINDOW_HEIGHT) {
             return true;
         }
+        // 直接设置中心坐标，保留桌面版“飞机跟随指针”的控制语义。
         hero.setLocation(x, y);
         return true;
     }

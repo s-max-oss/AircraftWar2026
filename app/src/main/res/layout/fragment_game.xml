@@ -5,11 +5,13 @@
     android:layout_height="match_parent"
     android:background="@color/black">
 
+    <!-- 运行时由 GameFragment.addView() 把 SurfaceView 放进这个占位容器。 -->
     <FrameLayout
         android:id="@+id/gameContainer"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <!-- 暂停按钮叠在 Surface 上方；48dp 同时满足触摸目标尺寸。 -->
     <ImageButton
         android:id="@+id/btnPause"
         android:layout_width="48dp"
@@ -22,6 +24,7 @@
         android:scaleType="fitCenter"
         android:src="@drawable/ic_pause" />
 
+    <!-- gone 时完全不占绘制/触摸；暂停后改为 visible 并用 scrim 截获触摸。 -->
     <FrameLayout
         android:id="@+id/pauseOverlay"
         android:layout_width="match_parent"
@@ -31,6 +34,7 @@
         android:focusable="true"
         android:visibility="gone">
 
+        <!-- 居中的暂停卡片纵向排列标题、三项快照和两个操作入口。 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -26,9 +26,12 @@ public class RecordDbHelper extends SQLiteOpenHelper {
 
     private static final String TAG = "RecordDbHelper";
 
+    /** SQLiteOpenHelper 按此文件名在应用 databases 目录创建数据库。 */
     public static final String DB_NAME = "aircraftwar.db";
+    /** 表结构版本；未来每次 schema 变化都必须递增并补 onUpgrade。 */
     public static final int DB_VERSION = 1;
 
+    /** 表名与列名集中定义，DAO 和建表 SQL 共用，避免字符串拼写漂移。 */
     public static final String TABLE = "game_record";
     public static final String COL_ID = "_id";
     public static final String COL_NAME = "name";
@@ -41,6 +44,7 @@ public class RecordDbHelper extends SQLiteOpenHelper {
     /** S4 云榜上传标记；本阶段恒为 0，建表时就留着，避免以后再加列。 */
     public static final String COL_SYNCED = "synced";
 
+    /** v1 建表语句；IF NOT EXISTS 让重复打开数据库保持幂等。 */
     private static final String CREATE_TABLE =
             "CREATE TABLE IF NOT EXISTS " + TABLE + " ("
                     + COL_ID + " INTEGER PRIMARY KEY AUTOINCREMENT,"
@@ -54,6 +58,7 @@ public class RecordDbHelper extends SQLiteOpenHelper {
                     + COL_SYNCED + " INTEGER NOT NULL DEFAULT 0"
                     + ");";
 
+    /** 复合索引对应最常见查询：先按开局难度筛选，再按分数倒序。 */
     private static final String CREATE_RANKING_INDEX =
             "CREATE INDEX IF NOT EXISTS idx_record_difficulty_score ON " + TABLE
                     + "(" + COL_INITIAL_DIFFICULTY + ", " + COL_SCORE + " DESC);";
@@ -62,11 +67,13 @@ public class RecordDbHelper extends SQLiteOpenHelper {
     private static volatile RecordDbHelper instance;
 
     private RecordDbHelper(@NonNull Context context) {
+        // CursorFactory 传 null 使用系统默认实现；版本号决定是否回调 onUpgrade。
         super(context, DB_NAME, null, DB_VERSION);
     }
 
     /** 供 instrumentation 测试用独立库文件，避免污染真实记录；正式代码只用上面的单例入口。 */
     public RecordDbHelper(@NonNull Context context, @NonNull String dbName) {
+        // 测试传入不同文件名，从物理文件层面隔离正式 aircraftwar.db。
         super(context, dbName, null, DB_VERSION);
     }
 
@@ -75,6 +82,7 @@ public class RecordDbHelper extends SQLiteOpenHelper {
         if (instance == null) {
             synchronized (RecordDbHelper.class) {
                 if (instance == null) {
+                    // 转成 Application Context 后才放入进程级静态字段。
                     instance = new RecordDbHelper(context.getApplicationContext());
                 }
             }
@@ -87,6 +95,7 @@ public class RecordDbHelper extends SQLiteOpenHelper {
         // onCreate 只在数据库文件第一次创建时调一次；表结构用显式 TEXT/INTEGER，
         // 不依赖 SQLite 的动态类型，列名与 GameRecord 字段一一对应，便于答辩时对着讲。
         // 回调已处于 SQLiteOpenHelper 管理的建库流程中，直接使用传入 db，不能再次 getWritableDatabase。
+        // 先有表再建引用该表列的索引，顺序不能颠倒。
         db.execSQL(CREATE_TABLE);
         db.execSQL(CREATE_RANKING_INDEX);
         Log.i(TAG, "onCreate: " + DB_NAME + " v" + DB_VERSION);
@@ -98,6 +107,7 @@ public class RecordDbHelper extends SQLiteOpenHelper {
      */
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        // 当前版本没有迁移分支，仅留日志提醒开发者不能静默丢弃数据。
         Log.w(TAG, "onUpgrade " + oldVersion + " -> " + newVersion + "：暂无迁移脚本");
     }
 }

@@ -46,7 +46,9 @@ import edu.hitsz.aircraftwar.ui.common.DifficultyLabels;
  */
 public class GameFragment extends Fragment implements GameEvents {
 
+    /** Navigation Bundle 中昵称参数的统一键名。 */
     public static final String ARG_PLAYER_NAME = "playerName";
+    /** Navigation Bundle 中开局难度参数的统一键名。 */
     public static final String ARG_DIFFICULTY = "difficulty";
 
     public static final int DIFFICULTY_SIMPLE = 1;
@@ -56,8 +58,11 @@ public class GameFragment extends Fragment implements GameEvents {
     /** 与 game_over.wav 时长（2.09s）对齐，宁可多等一点也不要截断。 */
     private static final long GAME_OVER_DELAY_MS = 2000L;
 
+    /** 仅在 onCreateView 到 onDestroyView 之间有效的 ViewBinding。 */
     private FragmentGameBinding binding;
+    /** 承载 Surface 与独立循环线程的 Android View。 */
     private GameView gameView;
+    /** 与 Android API 解耦的本局游戏状态。 */
     private GameLogic game;
     // 明确绑定主线程 Looper：game-loop 的回调只能通过它更新 View 或执行导航。
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
@@ -76,6 +81,7 @@ public class GameFragment extends Fragment implements GameEvents {
                              @Nullable Bundle savedInstanceState) {
         // Fragment 的“对象生命周期”长于“视图生命周期”，因此 binding 只在两者之间有效。
         binding = FragmentGameBinding.inflate(inflater, container, false);
+        // FragmentManager 需要返回根 View，才能把本页挂入 NavHost 容器。
         return binding.getRoot();
     }
 
@@ -83,12 +89,14 @@ public class GameFragment extends Fragment implements GameEvents {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        // 暂停层用 TextView 做街机样式，手动补齐按钮的无障碍语义。
         ArcadeAccessibility.asButton(binding.btnResume);
         ArcadeAccessibility.asButton(binding.btnQuit);
 
         // 先注入视口再建游戏：逻辑画布"长高"到屏幕比例，战场铺满、不再上下留黑
         applyViewport();
 
+        // Bundle 参数在这里被翻译成具体难度策略，后续渲染层只面向 GameLogic。
         game = createGame();
         // GameView 是运行时创建的 SurfaceView；XML 只预留 FrameLayout 容器。
         gameView = new GameView(requireContext());
@@ -97,6 +105,7 @@ public class GameFragment extends Fragment implements GameEvents {
         binding.gameContainer.addView(gameView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+        // 三个监听器只做流程编排，具体的停线程/音频/导航集中在命名方法中。
         binding.btnPause.setOnClickListener(v -> openPauseMenu());
         binding.btnResume.setOnClickListener(v -> resumeGame());
         binding.btnQuit.setOnClickListener(v -> quitToMenu());
@@ -123,12 +132,17 @@ public class GameFragment extends Fragment implements GameEvents {
     // ==================== 组装 ====================
 
     private GameLogic createGame() {
+        // Navigation 把上一页传来的参数保存为 Fragment arguments。
         Bundle args = getArguments();
+        // 首次进入可能没有 Bundle，因此先用 null 表示“待采用默认昵称”。
         String playerName = args == null ? null : args.getString(ARG_PLAYER_NAME);
         if (playerName == null || playerName.isEmpty()) {
+            // 默认文案来自 strings.xml，避免 Java 中硬编码可见文字。
             playerName = getString(R.string.menu_default_player);
         }
+        // getInt 的第二个参数也是兜底值：参数缺失时按普通难度创建。
         int difficulty = args == null ? DIFFICULTY_NORMAL : args.getInt(ARG_DIFFICULTY, DIFFICULTY_NORMAL);
+        // 工厂式分派：同一 UI 按参数选择不同 GameLogic 子类。
         switch (difficulty) {
             case DIFFICULTY_SIMPLE:
                 return new SimpleGame(playerName, this);
@@ -150,10 +164,13 @@ public class GameFragment extends Fragment implements GameEvents {
         // DisplayMetrics 是当前资源配置下的物理像素；这里只取宽高比例，不把像素直接带进 core。
         DisplayMetrics metrics = getResources().getDisplayMetrics();
         if (metrics.widthPixels <= 0) {
+            // 布局尚未得到有效宽度时不做除法，保留 GameConfig 的默认高度。
             return;
         }
+        // 用“逻辑宽 × 物理宽高比”得到逻辑高度；结果仍是逻辑单位而非屏幕像素。
         int height = Math.round(GameConfig.WINDOW_WIDTH
                 * (metrics.heightPixels / (float) metrics.widthPixels));
+        // 高度写入集中配置，出生位置、越界判断和绘制读取同一个事实源。
         GameConfig.setViewportHeight(height);
     }
 
@@ -161,29 +178,41 @@ public class GameFragment extends Fragment implements GameEvents {
 
     private void openPauseMenu() {
         if (paused || gameOverHandled || game.isGameOver()) {
+            // 已暂停或已结算时重复点击没有意义，也避免重复停/启线程。
             return;
         }
+        // 先更新状态标志，防止快速连点再次进入本方法。
         paused = true;
+        // 游戏循环停止后，分数/击杀快照不会在填充暂停层时继续变化。
         gameView.pause();
+        // Activity 级音频对象只暂停，不释放，继续游戏时可从当前位置恢复。
         audio().onPause();
+        // setText(int) 会被当作资源 id，因此数值必须先转成 String。
         binding.textPauseScore.setText(String.valueOf(game.getScore()));
         binding.textPauseKills.setText(String.valueOf(game.getEnemiesKilled()));
+        // UI 展示的是开局档位，而非游戏过程中升级后的内部等级。
         binding.textPauseDifficulty.setText(DifficultyLabels.of(requireContext(), game.getInitialDifficulty()));
+        // 最后显示遮罩，避免用户看到字段逐项刷新的中间状态。
         binding.pauseOverlay.setVisibility(View.VISIBLE);
     }
 
     private void resumeGame() {
+        // 先恢复状态与视图，再启动循环，防止新帧已运行但遮罩仍挡住画面。
         paused = false;
         binding.pauseOverlay.setVisibility(View.GONE);
+        // GameView 会检查 Surface 是否仍有效，再决定是否创建新循环线程。
         gameView.resume();
         if (!gameOverHandled) {
+            // 结算后不能因生命周期回调重新拉起战斗 BGM。
             audio().onResume();
         }
     }
 
     private void quitToMenu() {
+        // 主动退出先终止后台循环和 BGM，再修改 Navigation 回退栈。
         gameView.pause();
         audio().stopBgm();
+        // false 表示保留已有菜单页，只弹出其上的游戏页，避免重复创建菜单。
         NavHostFragment.findNavController(this).popBackStack(R.id.menuFragment, false);
     }
 
@@ -195,6 +224,7 @@ public class GameFragment extends Fragment implements GameEvents {
         // Fragment 不再处于 RESUMED 时 Surface 可能很快被销毁；先停循环，避免后台耗电和无效绘制。
         gameView.pause();
         if (!paused && !gameOverHandled) {
+            // 只标记“生命周期造成的暂停”，不能覆盖用户自己打开的暂停菜单。
             pausedByLifecycle = true;
         }
     }
@@ -203,10 +233,12 @@ public class GameFragment extends Fragment implements GameEvents {
     public void onResume() {
         super.onResume();
         if (pausedByLifecycle && !paused && !gameOverHandled) {
+            // 清标志后再恢复，避免 resumeGame 间接触发状态变化时被二次处理。
             pausedByLifecycle = false;
             resumeGame();
         }
         if (pendingGameOver) {
+            // 页面重新可见后再执行之前推迟的导航。
             pendingGameOver = false;
             showGameOver();
         }
@@ -223,6 +255,7 @@ public class GameFragment extends Fragment implements GameEvents {
         if (gameView != null) {
             gameView.pause();
         }
+        // 清引用是 Fragment ViewBinding 的关键规则，防止 Fragment 持有已销毁的 View 树。
         binding = null;
         super.onDestroyView();
     }
@@ -231,36 +264,43 @@ public class GameFragment extends Fragment implements GameEvents {
 
     @Override
     public void onBgmStart() {
+        // core 只发“应开始战斗 BGM”的事件，Android MediaPlayer 调用留在平台层。
         audio().startBgm();
     }
 
     @Override
     public void onHit() {
+        // 短促、可重叠的命中音效最终由 SoundPool 播放。
         audio().playHit();
     }
 
     @Override
     public void onPowerUp() {
+        // 道具拾取事件不携带 Android 资源，门面负责映射到 raw 音频。
         audio().playPowerUp();
     }
 
     @Override
     public void onBomb() {
+        // 炸弹清屏逻辑已在 core 完成，这里只处理表现层声音。
         audio().playBomb();
     }
 
     @Override
     public void onLevelUp(int level, int hpBonus, int powerBonus) {
+        // 当前音频实现只需要 level；另外两个参数保留给将来的 UI 提示使用。
         audio().playLevelUp(level);
     }
 
     @Override
     public void onBossBgmStart() {
+        // GameAudio 会切换目标曲目，保证 Boss 与普通 BGM 不会同时播放。
         audio().playBossBgm();
     }
 
     @Override
     public void onBossBgmStop() {
+        // Boss 离场后门面恢复普通战斗 BGM，而不是简单让整个游戏静音。
         audio().stopBossBgm();
     }
 
@@ -270,6 +310,7 @@ public class GameFragment extends Fragment implements GameEvents {
      */
     @Override
     public void onGameOver() {
+        // SoundPool 播放不依赖 View，因此允许从 game-loop 线程触发。
         audio().playGameOver();
         // post 只负责“尽快回主线程”；Runnable 执行前再次判 binding，处理页面已退出的竞态。
         mainHandler.post(() -> {
@@ -293,9 +334,11 @@ public class GameFragment extends Fragment implements GameEvents {
             pendingGameOver = true;
             return;
         }
+        // 先置位，阻止延迟任务、生命周期恢复或重复回调造成二次导航。
         gameOverHandled = true;
         gameView.pause();
 
+        // 新 Bundle 是跨页面的数据快照容器；只放基本类型，便于系统重建 Fragment。
         Bundle args = new Bundle();
         // 结算页只接收快照，不持有 GameLogic；这样游戏 Surface 销毁后仍能独立展示结果。
         args.putString(ARG_PLAYER_NAME, game.getUserName());
@@ -308,11 +351,13 @@ public class GameFragment extends Fragment implements GameEvents {
         args.putInt(GameOverArgs.FINAL_LEVEL, game.getDifficultyLevel());
         args.putLong(GameOverArgs.GAME_TIME_MS, game.getGameTime());
         args.putLong(GameOverArgs.RECORD_TIME, System.currentTimeMillis());
+        // action id 同时限定起点和终点，比直接 destination id 更能暴露错误导航。
         NavHostFragment.findNavController(this)
                 .navigate(R.id.action_game_to_gameover, args);
     }
 
     private GameAudio audio() {
+        // requireActivity 保证 Fragment 已附着；强转对应本应用唯一宿主 MainActivity。
         return ((MainActivity) requireActivity()).audio();
     }
 

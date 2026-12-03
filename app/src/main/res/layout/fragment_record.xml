@@ -5,6 +5,7 @@
     android:layout_height="match_parent"
     android:background="@color/arcade_paper">
 
+    <!-- 视觉背景从无障碍树排除，前景内容由纵向 LinearLayout 承载。 -->
     <ImageView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
@@ -26,6 +27,7 @@
         android:paddingTop="40dp"
         android:paddingBottom="10dp">
 
+        <!-- 顶栏：返回按钮、页面标题和破坏性的清空入口。 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="48dp"
@@ -86,6 +88,7 @@
             android:textColor="@color/arcade_ink_soft"
             android:textSize="11sp" />
 
+        <!-- ListView 与 emptyState 共享区域，由 ListView.setEmptyView 自动切换。 -->
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -134,6 +137,7 @@
             </LinearLayout>
         </FrameLayout>
 
+        <!-- 底栏显示总数；造数按钮默认隐藏，仅 debug 构建在代码中设为 visible。 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="44dp"

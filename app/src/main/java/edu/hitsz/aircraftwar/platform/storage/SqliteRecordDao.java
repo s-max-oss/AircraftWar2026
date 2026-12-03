@@ -29,14 +29,17 @@ import edu.hitsz.aircraftwar.core.record.GameRecordDao;
  */
 public class SqliteRecordDao implements GameRecordDao {
 
+    /** 统一管理数据库文件创建、版本升级和连接复用。 */
     private final RecordDbHelper helper;
 
     public SqliteRecordDao(Context context) {
+        // 正式入口取得进程级 Helper 单例，再委托给可注入构造器。
         this(RecordDbHelper.getInstance(context));
     }
 
     /** 测试可注入独立库；正式代码走上面的 Context 入口。 */
     public SqliteRecordDao(RecordDbHelper helper) {
+        // 测试可以传入指向独立数据库文件的 Helper。
         this.helper = helper;
     }
 
@@ -44,9 +47,11 @@ public class SqliteRecordDao implements GameRecordDao {
     public void addRecord(GameRecord record) {
         // ContentValues 是 Android 对“一行键值”的封装（课件 p16 的 insert 参数）；
         // insertOrThrow 失败直接抛异常，不把 -1 悄悄带给上层。
+        // 首次调用可能触发建库和 onCreate；后续复用已打开的连接。
         SQLiteDatabase db = helper.getWritableDatabase();
         // insertOrThrow 返回 SQLite 生成的 rowid；回写实体后 Adapter 才能拿到稳定 _id。
         long id = db.insertOrThrow(RecordDbHelper.TABLE, null, toValues(record));
+        // 数据库 rowid 在本项目规模内可安全转 int，并成为 GameRecord 的主键。
         record.setId((int) id);
     }
 
@@ -55,6 +60,7 @@ public class SqliteRecordDao implements GameRecordDao {
         // 课件 p16 的事务：beginTransaction → setTransactionSuccessful → endTransaction。
         // 1000 条测试数据必须一次提交，否则每条一次 fsync 会明显慢。
         if (records == null || records.isEmpty()) {
+            // 空批次不必打开数据库或创建事务。
             return;
         }
         SQLiteDatabase db = helper.getWritableDatabase();
@@ -62,12 +68,14 @@ public class SqliteRecordDao implements GameRecordDao {
         db.beginTransaction();
         try {
             for (GameRecord record : records) {
+                // 每条记录复用单条插入的字段映射，但共享同一个事务提交点。
                 long id = db.insertOrThrow(RecordDbHelper.TABLE, null, toValues(record));
                 record.setId((int) id);
             }
             // 只做“成功标记”，真正提交发生在 finally 的 endTransaction。
             db.setTransactionSuccessful();
         } finally {
+            // 无论成功或异常都必须结束事务；未标记成功时 SQLite 自动回滚。
             db.endTransaction();
         }
     }
@@ -76,6 +84,7 @@ public class SqliteRecordDao implements GameRecordDao {
     public void removeRecord(int id) {
         // whereArgs 占位，不把 id 拼进 SQL；与老师 demo 的字符串拼接形成对照。
         SQLiteDatabase db = helper.getWritableDatabase();
+        // delete 返回受影响行数；当前 UI 不需要展示“已删几条”，因此无需向上返回。
         db.delete(RecordDbHelper.TABLE, RecordDbHelper.COL_ID + "=?",
                 new String[]{String.valueOf(id)});
     }
@@ -122,12 +131,14 @@ public class SqliteRecordDao implements GameRecordDao {
 
     @Override
     public void clearAllRecords() {
+        // null selection 表示删除表内全部行，但保留表结构和索引。
         SQLiteDatabase db = helper.getWritableDatabase();
         db.delete(RecordDbHelper.TABLE, null, null);
     }
 
     private List<GameRecord> query(String selection, String[] selectionArgs, String orderBy) {
         SQLiteDatabase db = helper.getReadableDatabase();
+        // 查询结果先映射为纯 Java 对象，Cursor 不越过 DAO 边界。
         List<GameRecord> records = new ArrayList<>();
         // try-with-resources 保证异常路径也 close()；对比老师 demo 的 cursor.close() 只在正常路径。
         // columns=null 表示读取全列；selectionArgs 会由 SQLite 绑定到 ?，不会作为 SQL 文本执行。
@@ -135,15 +146,20 @@ public class SqliteRecordDao implements GameRecordDao {
                 null, null, orderBy)) {
             // Cursor 初始位置在第一行之前；moveToNext 同时完成首行定位与后续遍历。
             while (cursor.moveToNext()) {
+                // 当前游标行转成独立实体后加入结果列表。
                 records.add(fromCursor(cursor));
             }
         }
+        // Cursor 已由 try-with-resources 关闭，调用方只拿普通 List。
         return records;
     }
 
     private static ContentValues toValues(GameRecord record) {
+        // ContentValues 的键必须与建表列名一致；值类型决定 SQLite 绑定类型。
         ContentValues values = new ContentValues();
+        // name 列声明 NOT NULL，因此 Java null 统一归一为空字符串。
         values.put(RecordDbHelper.COL_NAME, record.getName() == null ? "" : record.getName());
+        // 以下逐项把领域对象字段映射到一行数据库值。
         values.put(RecordDbHelper.COL_SCORE, record.getScore());
         values.put(RecordDbHelper.COL_ENEMIES_KILLED, record.getEnemiesKilled());
         values.put(RecordDbHelper.COL_GAME_TIME, record.getGameTime());
@@ -155,7 +171,9 @@ public class SqliteRecordDao implements GameRecordDao {
     }
 
     private static GameRecord fromCursor(Cursor cursor) {
+        // 每一行创建一个新领域对象，避免多个列表项共享可变实例。
         GameRecord record = new GameRecord();
+        // getColumnIndexOrThrow 在 schema 与代码不一致时立即报出列名，而不是读取错误下标。
         record.setId(cursor.getInt(cursor.getColumnIndexOrThrow(RecordDbHelper.COL_ID)));
         record.setName(cursor.getString(cursor.getColumnIndexOrThrow(RecordDbHelper.COL_NAME)));
         record.setScore(cursor.getInt(cursor.getColumnIndexOrThrow(RecordDbHelper.COL_SCORE)));
@@ -169,6 +187,7 @@ public class SqliteRecordDao implements GameRecordDao {
                 cursor.getColumnIndexOrThrow(RecordDbHelper.COL_DIFFICULTY)));
         record.setInitialDifficulty(cursor.getInt(
                 cursor.getColumnIndexOrThrow(RecordDbHelper.COL_INITIAL_DIFFICULTY)));
+        // synced 是 S4 平台同步字段，当前 GameRecord 不承载它，所以这里不读取。
         return record;
     }
 }
