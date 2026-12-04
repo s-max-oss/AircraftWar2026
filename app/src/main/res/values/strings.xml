@@ -75,4 +75,43 @@
     <string name="record_meta_record">%1$s · Lv.%2$d · 击杀 %3$d</string>
     <string name="record_meta_record_sub">%1$s · %2$s</string>
     <string name="common_back">返回</string>
+
+    <!-- ===== S4 联机对战：大厅 ===== -->
+    <string name="menu_battle">联机对战</string>
+    <string name="lobby_title">联机对战</string>
+    <string name="lobby_subtitle">ONLINE BATTLE</string>
+    <string name="lobby_name_label">昵称</string>
+    <string name="lobby_server_label">服务器 IP</string>
+    <string name="lobby_port_label">端口</string>
+    <string name="lobby_room_label">房间号（留空 = 快速匹配）</string>
+    <string name="lobby_room_hint">6 位数字</string>
+    <string name="lobby_random">随机</string>
+    <string name="lobby_start">连接并开始</string>
+    <string name="lobby_back">返回主菜单</string>
+    <string name="lobby_status_idle">未连接</string>
+    <string name="lobby_status_connecting">连接中…</string>
+    <string name="lobby_status_connected">已连接，等待对手</string>
+    <string name="lobby_status_matching">快速匹配中…</string>
+    <string name="lobby_status_room">房间 %1$s · %2$d/2</string>
+    <string name="lobby_status_playing">对局进行中</string>
+    <string name="lobby_hint">两人对战 · 实时比分 · 双方都阵亡后结算</string>
+
+    <!-- ===== S4 联机对战：游戏页 ===== -->
+    <string name="game_opponent_rank">对手 %1$d</string>
+    <string name="game_opponent_dead">对手已阵亡 · %1$d 分</string>
+    <string name="game_wait_peer">等待对手…</string>
+    <string name="game_wait_peer_hint">双方都阵亡后结算，请稍候</string>
+    <string name="game_peer_left">对手已离线</string>
+    <string name="game_peer_left_hint">本局将按当前分数结算</string>
+    <string name="game_disconnected">连接已断开</string>
+
+    <!-- ===== S4 联机对战：结算页 ===== -->
+    <string name="gameover_battle_win">胜利</string>
+    <string name="gameover_battle_lose">失败</string>
+    <string name="gameover_battle_draw">平局</string>
+    <string name="gameover_battle_opponent">对手 · %1$s</string>
+    <string name="gameover_battle_score">%1$d 分</string>
+    <string name="gameover_battle_vs">VS</string>
+    <string name="gameover_battle_line">我方 %1$d 分  VS  %2$s：%3$d 分</string>
+    <string name="gameover_battle_rematch">返回大厅再来一局</string>
 </resources>

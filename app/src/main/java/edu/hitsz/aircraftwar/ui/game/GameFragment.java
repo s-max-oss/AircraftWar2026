@@ -8,6 +8,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
@@ -23,6 +24,7 @@ import edu.hitsz.aircraftwar.core.logic.HardGame;
 import edu.hitsz.aircraftwar.core.logic.NormalGame;
 import edu.hitsz.aircraftwar.core.logic.SimpleGame;
 import edu.hitsz.aircraftwar.databinding.FragmentGameBinding;
+import edu.hitsz.aircraftwar.network.BattleClient;
 import edu.hitsz.aircraftwar.platform.audio.GameAudio;
 import edu.hitsz.aircraftwar.platform.render.GameView;
 import edu.hitsz.aircraftwar.ui.MainActivity;
@@ -48,6 +50,10 @@ public class GameFragment extends Fragment implements GameEvents {
 
     public static final String ARG_PLAYER_NAME = "playerName";
     public static final String ARG_DIFFICULTY = "difficulty";
+    /** S4：联机模式标记；false/缺省就是原来的单机玩法。 */
+    public static final String ARG_BATTLE = "battle";
+    /** S4：自己的连接 ID，结算时用来判断胜负。 */
+    public static final String ARG_PLAYER_ID = "playerId";
 
     public static final int DIFFICULTY_SIMPLE = 1;
     public static final int DIFFICULTY_NORMAL = 2;
@@ -68,6 +74,13 @@ public class GameFragment extends Fragment implements GameEvents {
     private boolean pausedByLifecycle;
     /** 结算时 App 在后台：先记下来，回前台再跳页。 */
     private boolean pendingGameOver;
+    /** 联机结算参数：后台收到 OVER 时和 pendingGameOver 一起暂存。 */
+    private Bundle pendingBattleArgs;
+
+    // ===== S4 联机 =====
+    private boolean battleMode;
+    private BattleClient battleClient;
+    private BattleSession battleSession;
 
     @Nullable
     @Override
@@ -113,6 +126,76 @@ public class GameFragment extends Fragment implements GameEvents {
 
         // 开局：GameLogic.start() 会回调 onBgmStart()，BGM 从那里起
         game.start();
+
+        battleMode = getArguments() != null && getArguments().getBoolean(ARG_BATTLE, false);
+        if (battleMode) {
+            setupBattle();
+        }
+    }
+
+    // ==================== S4 联机 ====================
+
+    /**
+     * 接管大厅建立的连接。Socket 在 Activity 上，这里只换 listener，
+     * 不重新建连——服务端房间是绑在连接上的，重连会丢房间。
+     *
+     * <p>对局内的网络行为（10 Hz 上报、阵亡等待、OVER 解析）都在
+     * {@link BattleSession}，本页只负责把它映射到视图与导航。
+     */
+    private void setupBattle() {
+        String playerId = getArguments() == null ? ""
+                : getArguments().getString(ARG_PLAYER_ID, "");
+        battleClient = ((MainActivity) requireActivity()).battle();
+        battleSession = new BattleSession(new BattleSession.Host() {
+            @Override
+            public GameLogic gameLogic() {
+                return game;
+            }
+
+            @Override
+            public void onOpponentHud(int score, boolean alive) {
+                if (gameView != null) {
+                    gameView.setOpponentState(score, alive);
+                }
+            }
+
+            @Override
+            public void onPeerDeadHud(int score) {
+                toast(getString(R.string.game_opponent_dead, score));
+            }
+
+            @Override
+            public void onSelfDeadHud() {
+                if (binding != null) {
+                    binding.battleWaitOverlay.setVisibility(View.VISIBLE);
+                }
+            }
+
+            @Override
+            public void onBattleOverArgs(Bundle battleArgs) {
+                if (gameView != null) {
+                    gameView.pause();
+                }
+                navigateToGameOver(battleArgs);
+            }
+
+            @Override
+            public void onBattleClosed() {
+                if (!battleMode) {
+                    return;
+                }
+                toast(getString(R.string.game_disconnected));
+                ((MainActivity) requireActivity()).resetBattle();
+                NavHostFragment.findNavController(GameFragment.this)
+                        .popBackStack(R.id.lobbyFragment, false);
+            }
+
+            @Override
+            public void onBattleError(String code, String message) {
+                toast(code + ": " + message);
+            }
+        }, battleClient, playerId);
+        battleSession.start();
     }
 
     // ==================== 组装 ====================
@@ -178,6 +261,13 @@ public class GameFragment extends Fragment implements GameEvents {
     private void quitToMenu() {
         gameView.pause();
         audio().stopBgm();
+        if (battleMode) {
+            // 主动退出：通知服务端本局弃权，并丢弃这条连接。
+            if (battleClient != null) {
+                battleClient.leave();
+            }
+            ((MainActivity) requireActivity()).resetBattle();
+        }
         NavHostFragment.findNavController(this).popBackStack(R.id.menuFragment, false);
     }
 
@@ -202,13 +292,19 @@ public class GameFragment extends Fragment implements GameEvents {
         }
         if (pendingGameOver) {
             pendingGameOver = false;
-            showGameOver();
+            Bundle extra = pendingBattleArgs;
+            pendingBattleArgs = null;
+            navigateToGameOver(extra);
         }
     }
 
     @Override
     public void onDestroyView() {
         mainHandler.removeCallbacksAndMessages(null);
+        if (battleSession != null) {
+            battleSession.stop();
+            battleSession = null;
+        }
         if (backCallback != null) {
             backCallback.remove();
             backCallback = null;
@@ -269,18 +365,32 @@ public class GameFragment extends Fragment implements GameEvents {
                 binding.btnPause.setVisibility(View.GONE);
             }
         });
-        mainHandler.postDelayed(this::showGameOver, GAME_OVER_DELAY_MS);
+        if (battleMode) {
+            // 联机：自己死了不算结束，发 DEAD 后停在"等待对手"层，等服务端 OVER。
+            mainHandler.post(() -> {
+                if (battleSession != null) {
+                    battleSession.selfDead();
+                }
+            });
+        } else {
+            mainHandler.postDelayed(this::showGameOver, GAME_OVER_DELAY_MS);
+        }
     }
 
     // ==================== 跳结算页（主线程） ====================
 
     private void showGameOver() {
+        navigateToGameOver(null);
+    }
+
+    private void navigateToGameOver(Bundle battleArgs) {
         if (gameOverHandled || binding == null || !isAdded()) {
             return;
         }
         if (!isResumed()) {
             // App 在后台时不跳页：回前台再跳，避免在不可见状态下改回退栈
             pendingGameOver = true;
+            pendingBattleArgs = battleArgs;
             return;
         }
         gameOverHandled = true;
@@ -297,12 +407,22 @@ public class GameFragment extends Fragment implements GameEvents {
         args.putInt(GameOverArgs.FINAL_LEVEL, game.getDifficultyLevel());
         args.putLong(GameOverArgs.GAME_TIME_MS, game.getGameTime());
         args.putLong(GameOverArgs.RECORD_TIME, System.currentTimeMillis());
+        if (battleArgs != null) {
+            args.putAll(battleArgs);
+        }
         NavHostFragment.findNavController(this)
                 .navigate(R.id.action_game_to_gameover, args);
     }
 
     private GameAudio audio() {
         return ((MainActivity) requireActivity()).audio();
+    }
+
+    private void toast(String message) {
+        if (binding == null || !isAdded()) {
+            return;
+        }
+        Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
     }
 
     /** 结算页参数名，避免 GameFragment / GameOverFragment 两边写字符串写错。 */
@@ -315,6 +435,11 @@ public class GameFragment extends Fragment implements GameEvents {
         public static final String RECORD_TIME = "recordTime";
         public static final String PLAYER_NAME = ARG_PLAYER_NAME;
         public static final String DIFFICULTY = ARG_DIFFICULTY;
+        // S4 联机结算
+        public static final String BATTLE = ARG_BATTLE;
+        public static final String BATTLE_OUTCOME = "battleOutcome";
+        public static final String OPPONENT_NAME = "opponentName";
+        public static final String OPPONENT_SCORE = "opponentScore";
 
         private GameOverArgs() {
         }

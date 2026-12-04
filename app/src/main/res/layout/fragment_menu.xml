@@ -221,6 +221,22 @@
                 android:textSize="25sp"
                 android:textStyle="bold" />
 
+            <!-- S4：联机对战入口；单机开始仍是主操作，这里用次要胶囊样式。 -->
+            <TextView
+                android:id="@+id/btnBattle"
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginHorizontal="32dp"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_arcade_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/menu_battle"
+                android:textColor="@color/arcade_ink"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
             <!-- S3：记录/排行榜入口，沿用 v5 胶囊样式，不重画四页。 -->
             <LinearLayout
                 android:layout_width="match_parent"

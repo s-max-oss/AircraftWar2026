@@ -63,10 +63,25 @@ public final class BattleClient {
     private volatile PrintWriter output;
     private String playerId = "";
     private String name = "";
+    private String joinRoomId = "";
+    private int joinDifficulty = 2;
 
     public BattleClient(Listener listener) {
         this.listener = listener;
         this.stateMachine = new BattleStateMachine(new MainThreadListener());
+    }
+
+    /** 页面切换时替换监听者；大厅跳游戏页后由游戏页接管。 */
+    public void setListener(Listener listener) {
+        this.listener = listener;
+    }
+
+    public String playerId() {
+        return playerId;
+    }
+
+    public boolean isClosed() {
+        return sender.isShutdown();
     }
 
     public BattleStateMachine stateMachine() {
@@ -79,9 +94,18 @@ public final class BattleClient {
 
     // ==================== 连接 ====================
 
-    public void connect(String host, int port, String playerId, String name) {
+    /**
+     * 连接后自动发 HELLO + JOIN。
+     *
+     * @param roomId     为空表示快速匹配
+     * @param difficulty 房主（先到者）的难度生效
+     */
+    public void connect(String host, int port, String playerId, String name,
+                        String roomId, int difficulty) {
         this.playerId = playerId;
         this.name = name;
+        this.joinRoomId = roomId == null ? "" : roomId;
+        this.joinDifficulty = difficulty;
         stateMachine.onConnecting();
         Thread thread = new Thread(() -> runConnection(host, port), "battle-reader");
         thread.setDaemon(true);
@@ -109,6 +133,7 @@ public final class BattleClient {
                 }
                 stateMachine.onConnected();
                 sendHello();
+                join(joinRoomId, joinDifficulty);
                 mainHandler.postDelayed(pingTask, BattleProtocol.PING_INTERVAL_MS);
             });
 

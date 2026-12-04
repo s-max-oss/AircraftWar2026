@@ -49,6 +49,7 @@ public class MainMenuFragment extends Fragment {
         ArcadeAccessibility.asButton(binding.btnStart);
         ArcadeAccessibility.asButton(binding.btnRanking);
         ArcadeAccessibility.asButton(binding.btnRecords);
+        ArcadeAccessibility.asButton(binding.btnBattle);
 
         // 图标按钮仍控制同一份持久化设置，音频行为不变。
         updateMusicButton();
@@ -65,6 +66,8 @@ public class MainMenuFragment extends Fragment {
                 .navigate(R.id.action_menu_to_ranking));
         binding.btnRecords.setOnClickListener(v -> NavHostFragment.findNavController(this)
                 .navigate(R.id.action_menu_to_record));
+        binding.btnBattle.setOnClickListener(v -> NavHostFragment.findNavController(this)
+                .navigate(R.id.action_menu_to_lobby));
 
         selectDifficulty(GameFragment.DIFFICULTY_NORMAL);
     }

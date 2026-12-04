@@ -60,6 +60,10 @@ public final class GameRenderer {
     /** 背景滚动偏移，对应桌面版 {@code Game.backGroundTop}。 */
     private int backgroundTop = 0;
 
+    /** 联机对手分数：-1 表示单机，HUD 不画对手板。主线程写、渲染线程读。 */
+    private volatile int opponentScore = -1;
+    private volatile boolean opponentAlive = true;
+
     public GameRenderer(ImageStore images) {
         this.images = images;
         // 离屏位图要放大贴到 Surface（512 → 720），开双线性过滤，边缘不出锯齿
@@ -189,11 +193,20 @@ public final class GameRenderer {
         barPaint.setColor(Color.argb(210, 255, 248, 230));
         canvas.drawRoundRect(12, 12, 213, 91, 14, 14, barPaint);
         canvas.drawRoundRect(299, 12, 500, 91, 14, 14, barPaint);
+
+        // S4 联机：对手分数板。非联机时 opponentScore=-1，不画。
+        if (opponentScore >= 0) {
+            canvas.drawRoundRect(12, 97, 213, 133, 12, 12, barPaint);
+        }
+
         barPaint.setStyle(Paint.Style.STROKE);
         barPaint.setStrokeWidth(2f);
         barPaint.setColor(HUD_INK);
         canvas.drawRoundRect(12, 12, 213, 91, 14, 14, barPaint);
         canvas.drawRoundRect(299, 12, 500, 91, 14, 14, barPaint);
+        if (opponentScore >= 0) {
+            canvas.drawRoundRect(12, 97, 213, 133, 12, 12, barPaint);
+        }
         barPaint.setStyle(Paint.Style.FILL);
 
         hudPaint.setColor(HUD_INK);
@@ -204,6 +217,13 @@ public final class GameRenderer {
         hudPaint.setTextSize(15f);
         canvas.drawText("击杀 " + game.getEnemiesKilled() + "  ·  "
                 + game.getDifficultyName(game.getDifficultyLevel()), 25, 80, hudPaint);
+
+        if (opponentScore >= 0) {
+            hudPaint.setTextSize(15f);
+            canvas.drawText(opponentAlive
+                    ? "对手 " + opponentScore
+                    : "对手已阵亡 · " + opponentScore, 25, 121, hudPaint);
+        }
 
         float hpFraction = hero.getMaxHp() <= 0 ? 0f
                 : Math.max(0f, Math.min(1f, hero.getHp() / (float) hero.getMaxHp()));
@@ -221,11 +241,13 @@ public final class GameRenderer {
                 float bossFraction = enemy.getMaxHp() <= 0 ? 0f
                         : Math.max(0f, Math.min(1f, enemy.getHp() / (float) enemy.getMaxHp()));
                 barPaint.setColor(Color.argb(225, 34, 48, 74));
-                canvas.drawRoundRect(80, 105, 432, 132, 12, 12, barPaint);
-                drawBar(canvas, 89, 114, 334, 9, bossFraction, HUD_RED);
+                // 联机时对手板占了 97–133，Boss 血条整体下移，避免两块叠在一起。
+                int bossTop = opponentScore >= 0 ? 140 : 105;
+                canvas.drawRoundRect(80, bossTop, 432, bossTop + 27, 12, 12, barPaint);
+                drawBar(canvas, 89, bossTop + 9, 334, 9, bossFraction, HUD_RED);
                 hudPaint.setColor(HUD_PAPER);
                 hudPaint.setTextSize(13f);
-                canvas.drawText("BOSS", 92, 129, hudPaint);
+                canvas.drawText("BOSS", 92, bossTop + 24, hudPaint);
                 break;
             }
         }
@@ -261,5 +283,16 @@ public final class GameRenderer {
      */
     public void resetBackground() {
         backgroundTop = 0;
+    }
+
+    /**
+     * S4：更新对手分数板。
+     *
+     * @param score 对手分数；传 -1 关闭对手板（单机对局）
+     * @param alive 对手是否还活着
+     */
+    public void setOpponentState(int score, boolean alive) {
+        this.opponentScore = score;
+        this.opponentAlive = alive;
     }
 }
