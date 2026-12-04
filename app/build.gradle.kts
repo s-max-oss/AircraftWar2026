@@ -16,6 +16,11 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // S4：默认连宿主机。大厅页允许手填覆盖，这里只提供"开箱即用"的默认值。
+        buildConfigField("String", "BATTLE_HOST", "\"10.0.2.2\"")
+        buildConfigField("int", "BATTLE_PORT", "8888")
+        buildConfigField("String", "RANKING_BASE_URL", "\"http://10.0.2.2:8080\"")
     }
 
     buildTypes {
@@ -34,6 +39,8 @@ android {
     buildFeatures {
         // 三页布局全走 ViewBinding：XML 控件与 Fragment 字段一一对应，findViewById 一处不写
         viewBinding = true
+        // S4：baseUrl / 端口放 BuildConfig，禁止写死（AGENTS §9）
+        buildConfig = true
     }
 }
 
@@ -44,6 +51,9 @@ dependencies {
     implementation(libs.material)
     // 单 Activity + Navigation：三页流转与回退栈交给 NavController（AGENTS §2 决策 9）
     implementation(libs.navigation.fragment)
+    // S4 网络：对战走 TCP Socket（JDK 自带），云榜走 OkHttp + Gson（实验5_V3 p16–p18）
+    implementation(libs.okhttp)
+    implementation(libs.gson)
     // 实验四的存储用系统内置 SQLite（SQLiteOpenHelper），所以这里没有 Room 依赖；
     // 同一 GameRecordDao 接口另有文件实现，见 platform/storage/FileRecordDao.java。
     testImplementation(libs.junit)

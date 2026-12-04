@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  S4 演示期的明文流量说明（实验5_V3 p13 注）：
+  - 对战走 TCP 自定义端口，不受 Android 9+ 明文限制；
+  - 云榜走 http://10.0.2.2:8080 或局域网 IP，必须显式放行明文，否则 OkHttp 直接报 CLEARTEXT_NOT_PERMITTED。
+  这里用 base-config 全局放行，是因为大厅允许手填任意局域网 IP，无法穷举 domain；
+  答辩时主动说明：正式产品应上 HTTPS，并把这里的放行收窄到具体域名。
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>
