@@ -41,6 +41,7 @@ public class LobbyFragment extends Fragment implements BattleClient.Listener {
 
     private static final String PREFS = "lobby";
     private static final String KEY_NAME = "name";
+    private static final String KEY_HOST = "host";
 
     private FragmentLobbyBinding binding;
     private BattleClient client;
@@ -127,6 +128,8 @@ public class LobbyFragment extends Fragment implements BattleClient.Listener {
         if (host.isEmpty()) {
             host = NetworkConfig.defaultHost();
         }
+        // 云榜（结算上传/排行榜页）也跟随这个 IP，避免两处各填一次。
+        prefs().edit().putString(KEY_HOST, host).apply();
         int port = parsePort(text(binding.inputPort));
         String roomId = text(binding.inputRoom);
         String playerId = "p-" + UUID.randomUUID().toString().substring(0, 8);
@@ -297,9 +300,9 @@ public class LobbyFragment extends Fragment implements BattleClient.Listener {
             backCallback.remove();
             backCallback = null;
         }
-        if (client != null) {
-            client.setListener(null);
-        }
+        // 注意：不在这里清 listener。跳转游戏页时大厅视图也会销毁，但连接已经交给
+        // 游戏页，这里再 setListener(null) 会把游戏页的监听者覆盖掉（S4 联调踩过）。
+        // 离开大厅（返回主菜单）由 leaveLobby() 统一 reset，不依赖视图销毁时机。
         binding = null;
         super.onDestroyView();
     }
