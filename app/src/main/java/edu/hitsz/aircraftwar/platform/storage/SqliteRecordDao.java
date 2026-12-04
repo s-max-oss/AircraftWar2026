@@ -154,7 +154,7 @@ public class SqliteRecordDao implements GameRecordDao {
         return records;
     }
 
-    private static ContentValues toValues(GameRecord record) {
+    private static ContentValues toValues(GameRecord record) {// 因为SQLite插入需要ContentValues
         // ContentValues 的键必须与建表列名一致；值类型决定 SQLite 绑定类型。
         ContentValues values = new ContentValues();
         // name 列声明 NOT NULL，因此 Java null 统一归一为空字符串。

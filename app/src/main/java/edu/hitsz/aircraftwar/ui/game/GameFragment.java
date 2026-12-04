@@ -103,7 +103,7 @@ public class GameFragment extends Fragment implements GameEvents {
         gameView.setGame(game);
         // addView 必须在主线程调用；MATCH_PARENT 让 Surface 覆盖整个战场容器。
         binding.gameContainer.addView(gameView, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));// 此时gameView加入页面，Android自动调用surfaceCreated
 
         // 三个监听器只做流程编排，具体的停线程/音频/导航集中在命名方法中。
         binding.btnPause.setOnClickListener(v -> openPauseMenu());

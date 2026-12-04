@@ -92,12 +92,11 @@ public class RecordDbHelper extends SQLiteOpenHelper {
 
     @Override
     public void onCreate(SQLiteDatabase db) {
-        // onCreate 只在数据库文件第一次创建时调一次；表结构用显式 TEXT/INTEGER，
-        // 不依赖 SQLite 的动态类型，列名与 GameRecord 字段一一对应，便于答辩时对着讲。
+        // onCreate 只在数据库文件第一次创建时调一次，Android系统自动调用；表结构用显式 TEXT/INTEGER，
         // 回调已处于 SQLiteOpenHelper 管理的建库流程中，直接使用传入 db，不能再次 getWritableDatabase。
         // 先有表再建引用该表列的索引，顺序不能颠倒。
-        db.execSQL(CREATE_TABLE);
-        db.execSQL(CREATE_RANKING_INDEX);
+        db.execSQL(CREATE_TABLE);// 表
+        db.execSQL(CREATE_RANKING_INDEX);// 索引
         Log.i(TAG, "onCreate: " + DB_NAME + " v" + DB_VERSION);
     }
 
