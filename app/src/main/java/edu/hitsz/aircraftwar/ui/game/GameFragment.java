@@ -440,6 +440,7 @@ public class GameFragment extends Fragment implements GameEvents {
         public static final String BATTLE_OUTCOME = "battleOutcome";
         public static final String OPPONENT_NAME = "opponentName";
         public static final String OPPONENT_SCORE = "opponentScore";
+        public static final String OPPONENT_OFFLINE = "opponentOffline";
 
         private GameOverArgs() {
         }

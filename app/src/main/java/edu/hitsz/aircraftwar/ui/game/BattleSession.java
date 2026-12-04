@@ -145,6 +145,8 @@ public final class BattleSession implements BattleClient.Listener {
                 opponent == null ? "" : opponent.name());
         args.putInt(GameFragment.GameOverArgs.OPPONENT_SCORE,
                 opponent == null ? 0 : opponent.score());
+        args.putBoolean(GameFragment.GameOverArgs.OPPONENT_OFFLINE,
+                opponent != null && opponent.offline());
         host.onBattleOverArgs(args);
     }
 

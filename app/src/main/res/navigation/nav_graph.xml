@@ -128,6 +128,10 @@
             android:name="opponentScore"
             android:defaultValue="0"
             app:argType="integer" />
+        <argument
+            android:name="opponentOffline"
+            android:defaultValue="false"
+            app:argType="boolean" />
     </fragment>
 
     <fragment

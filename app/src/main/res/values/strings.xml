@@ -52,6 +52,11 @@
     <!-- ===== 排行榜 / 记录页 ===== -->
     <string name="ranking_title">排行榜</string>
     <string name="ranking_filter_all">全部</string>
+    <string name="ranking_local">本地榜</string>
+    <string name="ranking_cloud">云端榜</string>
+    <string name="ranking_cloud_loading">正在拉取云端榜单…</string>
+    <string name="ranking_cloud_error">网络不可用：%1$s</string>
+    <string name="ranking_cloud_retry">点此重试</string>
     <string name="ranking_empty">暂无记录</string>
     <string name="ranking_empty_hint">先打一局，成绩会出现在这里</string>
     <string name="ranking_count">%1$d 条记录</string>
@@ -113,5 +118,6 @@
     <string name="gameover_battle_score">%1$d 分</string>
     <string name="gameover_battle_vs">VS</string>
     <string name="gameover_battle_line">我方 %1$d 分  VS  %2$s：%3$d 分</string>
+    <string name="gameover_battle_offline">对手已离线，按当前分数结算</string>
     <string name="gameover_battle_rematch">返回大厅再来一局</string>
 </resources>

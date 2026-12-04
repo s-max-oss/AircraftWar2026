@@ -34,6 +34,7 @@ public class RecordListAdapter extends BaseAdapter {
     private final LayoutInflater inflater;
     private final Context context;
     private final boolean rankingMode;
+    private final boolean showDelete;
     private final OnDeleteListener deleteListener;
     private final SimpleDateFormat dateFormat =
             new SimpleDateFormat("MM-dd HH:mm", Locale.getDefault());
@@ -41,10 +42,17 @@ public class RecordListAdapter extends BaseAdapter {
     private List<GameRecord> items = Collections.emptyList();
 
     public RecordListAdapter(Context context, boolean rankingMode, OnDeleteListener deleteListener) {
+        this(context, rankingMode, deleteListener, true);
+    }
+
+    /** 云端榜不能删（删不了别人的成绩），复用同一行布局但隐藏行末按钮。 */
+    public RecordListAdapter(Context context, boolean rankingMode, OnDeleteListener deleteListener,
+                             boolean showDelete) {
         this.context = context;
         this.inflater = LayoutInflater.from(context);
         this.rankingMode = rankingMode;
         this.deleteListener = deleteListener;
+        this.showDelete = showDelete;
     }
 
     public void submit(List<GameRecord> records) {
@@ -118,9 +126,14 @@ public class RecordListAdapter extends BaseAdapter {
             holder.metaSub.setVisibility(View.VISIBLE);
         }
 
-        holder.delete.setContentDescription(context.getString(
-                R.string.record_delete_desc, record.getName(), record.getScore()));
-        holder.delete.setOnClickListener(v -> deleteListener.onDelete(record));
+        holder.delete.setVisibility(showDelete ? View.VISIBLE : View.GONE);
+        if (showDelete) {
+            holder.delete.setContentDescription(context.getString(
+                    R.string.record_delete_desc, record.getName(), record.getScore()));
+            holder.delete.setOnClickListener(v -> deleteListener.onDelete(record));
+        } else {
+            holder.delete.setOnClickListener(null);
+        }
         return view;
     }
 
