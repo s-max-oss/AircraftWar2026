@@ -101,6 +101,34 @@
     <string name="lobby_status_playing">对局进行中</string>
     <string name="lobby_hint">两人对战 · 实时比分 · 双方都阵亡后结算</string>
 
+    <!-- ===== S4 大厅 v2：建房 / 加入 / 高级设置 ===== -->
+    <string name="lobby_create_room">创建房间</string>
+    <string name="lobby_join_room">加入房间</string>
+    <string name="lobby_advanced">高级设置</string>
+    <string name="lobby_advanced_title">高级设置</string>
+    <string name="lobby_advanced_hint">默认本机（127.0.0.1:8888），联调前请先执行 adb reverse；局域网或云服务器可直接填 IP。</string>
+    <string name="lobby_host_label">服务器地址</string>
+    <string name="lobby_save">保存</string>
+    <string name="lobby_room_number">房间号</string>
+    <string name="lobby_waiting">等待对手加入…</string>
+    <string name="lobby_waiting_players">已加入 %1$d/2 人</string>
+    <string name="lobby_copy_room">复制房间号</string>
+    <string name="lobby_copied">房间号已复制</string>
+    <string name="lobby_cancel">取消</string>
+    <string name="lobby_creating">正在创建房间…</string>
+    <string name="lobby_joining">正在加入房间…</string>
+    <string name="lobby_joined">已加入房间 %1$s，等待对手…</string>
+    <string name="lobby_room_not_found">房间不存在，请核对房间号</string>
+    <string name="lobby_room_full">房间已满</string>
+    <string name="lobby_room_closed">房间已结束，请重新建房</string>
+    <string name="lobby_difficulty_caption">创建房间的难度（加入时以房主为准）</string>
+    <string name="lobby_join_title">加入房间</string>
+    <string name="lobby_join_hint">输入房主发来的 6 位房间号</string>
+    <string name="lobby_join_ok">加入</string>
+    <string name="lobby_room_required">请输入 6 位房间号</string>
+    <string name="lobby_connecting_server">正在连接服务器…</string>
+    <string name="lobby_saved_settings">已保存：%1$s:%2$d</string>
+
     <!-- ===== S4 联机对战：游戏页 ===== -->
     <string name="game_opponent_rank">对手 %1$d</string>
     <string name="game_opponent_dead">对手已阵亡 · %1$d 分</string>

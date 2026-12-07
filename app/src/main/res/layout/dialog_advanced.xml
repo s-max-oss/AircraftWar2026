@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 高级设置：只放服务器地址与端口，默认本机。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="12dp"
+    android:paddingBottom="4dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/lobby_advanced_hint"
+        android:textColor="@color/arcade_ink_soft"
+        android:textSize="12sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:text="@string/lobby_host_label"
+        android:textColor="@color/arcade_ink_soft"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/inputHost"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/bg_arcade_pill"
+        android:hint="127.0.0.1"
+        android:imeOptions="actionNext"
+        android:inputType="text"
+        android:maxLines="1"
+        android:paddingHorizontal="16dp"
+        android:selectAllOnFocus="true"
+        android:singleLine="true"
+        android:textColor="@color/arcade_ink"
+        android:textColorHint="@color/arcade_ink_soft"
+        android:textSize="15sp" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:text="@string/lobby_port_label"
+        android:textColor="@color/arcade_ink_soft"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/inputPort"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="4dp"
+        android:background="@drawable/bg_arcade_pill"
+        android:hint="8888"
+        android:imeOptions="actionDone"
+        android:inputType="number"
+        android:maxLength="5"
+        android:maxLines="1"
+        android:paddingHorizontal="16dp"
+        android:selectAllOnFocus="true"
+        android:singleLine="true"
+        android:textColor="@color/arcade_ink"
+        android:textColorHint="@color/arcade_ink_soft"
+        android:textSize="15sp" />
+</LinearLayout>

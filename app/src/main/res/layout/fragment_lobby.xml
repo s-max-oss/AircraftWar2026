@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  S4 大厅：连服务器 → 建房/加入 → 服务端凑齐两人后跳到游戏页。
-  视觉沿用 v5 街机色板，不新造一套样式。
+  S4 大厅（协议 v2）：主界面只有昵称、难度、创建/加入房间和高级设置；
+  服务器 IP/端口收进高级设置弹窗，默认本机 127.0.0.1。
+  建房成功后切换到"等待房间"层，展示服务端生成的 6 位房间号。
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -53,7 +54,7 @@
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="8dp"
                 android:gravity="center"
                 android:includeFontPadding="false"
                 android:shadowColor="@color/arcade_ink"
@@ -62,7 +63,7 @@
                 android:shadowRadius="2"
                 android:text="@string/lobby_title"
                 android:textColor="@color/arcade_yellow"
-                android:textSize="46sp"
+                android:textSize="44sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -79,241 +80,139 @@
                 android:textSize="10sp"
                 android:textStyle="bold" />
 
-            <LinearLayout
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:background="@drawable/bg_arcade_card"
-                android:orientation="vertical"
-                android:paddingHorizontal="16dp"
-                android:paddingTop="16dp"
-                android:paddingBottom="18dp">
+                android:text="@string/lobby_name_label"
+                android:textColor="@color/arcade_paper"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/inputName"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="5dp"
+                android:background="@drawable/bg_arcade_pill"
+                android:hint="@string/menu_player_hint"
+                android:imeOptions="actionDone"
+                android:inputType="textPersonName"
+                android:maxLength="12"
+                android:maxLines="1"
+                android:paddingHorizontal="17dp"
+                android:selectAllOnFocus="true"
+                android:singleLine="true"
+                android:textColor="@color/arcade_ink"
+                android:textColorHint="@color/arcade_ink_soft"
+                android:textSize="16sp" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/lobby_difficulty_caption"
+                android:textColor="@color/arcade_paper"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="54dp"
+                android:layout_marginTop="5dp"
+                android:orientation="horizontal">
 
                 <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="@string/lobby_name_label"
-                    android:textColor="@color/arcade_ink_soft"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <EditText
-                    android:id="@+id/inputName"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="5dp"
+                    android:id="@+id/btnSimple"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginEnd="5dp"
+                    android:layout_weight="1"
                     android:background="@drawable/bg_arcade_pill"
-                    android:hint="@string/menu_player_hint"
-                    android:imeOptions="actionDone"
-                    android:inputType="textPersonName"
-                    android:maxLength="12"
-                    android:maxLines="1"
-                    android:paddingHorizontal="16dp"
-                    android:selectAllOnFocus="true"
-                    android:singleLine="true"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/menu_difficulty_simple"
                     android:textColor="@color/arcade_ink"
-                    android:textColorHint="@color/arcade_ink_soft"
-                    android:textSize="15sp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="13dp"
-                    android:orientation="horizontal">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="2"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/lobby_server_label"
-                            android:textColor="@color/arcade_ink_soft"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <EditText
-                            android:id="@+id/inputHost"
-                            android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:layout_marginTop="5dp"
-                            android:background="@drawable/bg_arcade_pill"
-                            android:hint="10.0.2.2"
-                            android:imeOptions="actionNext"
-                            android:inputType="text"
-                            android:maxLines="1"
-                            android:paddingHorizontal="16dp"
-                            android:selectAllOnFocus="true"
-                            android:singleLine="true"
-                            android:textColor="@color/arcade_ink"
-                            android:textColorHint="@color/arcade_ink_soft"
-                            android:textSize="15sp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/lobby_port_label"
-                            android:textColor="@color/arcade_ink_soft"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-
-                        <EditText
-                            android:id="@+id/inputPort"
-                            android:layout_width="match_parent"
-                            android:layout_height="48dp"
-                            android:layout_marginTop="5dp"
-                            android:background="@drawable/bg_arcade_pill"
-                            android:hint="8888"
-                            android:imeOptions="actionNext"
-                            android:inputType="number"
-                            android:maxLength="5"
-                            android:maxLines="1"
-                            android:paddingHorizontal="16dp"
-                            android:selectAllOnFocus="true"
-                            android:singleLine="true"
-                            android:textColor="@color/arcade_ink"
-                            android:textColorHint="@color/arcade_ink_soft"
-                            android:textSize="15sp" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="13dp"
-                    android:text="@string/lobby_room_label"
-                    android:textColor="@color/arcade_ink_soft"
-                    android:textSize="12sp"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="5dp"
-                    android:orientation="horizontal">
-
-                    <EditText
-                        android:id="@+id/inputRoom"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_arcade_pill"
-                        android:hint="@string/lobby_room_hint"
-                        android:imeOptions="actionDone"
-                        android:inputType="number"
-                        android:maxLength="6"
-                        android:maxLines="1"
-                        android:paddingHorizontal="16dp"
-                        android:selectAllOnFocus="true"
-                        android:singleLine="true"
-                        android:textColor="@color/arcade_ink"
-                        android:textColorHint="@color/arcade_ink_soft"
-                        android:textSize="15sp" />
-
-                    <TextView
-                        android:id="@+id/btnRandomRoom"
-                        android:layout_width="74dp"
-                        android:layout_height="match_parent"
-                        android:layout_marginStart="10dp"
-                        android:background="@drawable/bg_arcade_pill"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:text="@string/lobby_random"
-                        android:textColor="@color/arcade_ink"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
                 <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="@string/menu_difficulty_hint"
-                    android:textColor="@color/arcade_ink_soft"
-                    android:textSize="12sp"
+                    android:id="@+id/btnNormal"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginHorizontal="5dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_arcade_selected"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/menu_difficulty_normal"
+                    android:textColor="@color/arcade_ink"
+                    android:textSize="16sp"
                     android:textStyle="bold" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="5dp"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/btnSimple"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_marginEnd="5dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_arcade_pill"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:text="@string/menu_difficulty_simple"
-                        android:textColor="@color/arcade_ink"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/btnNormal"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_marginHorizontal="5dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_arcade_selected"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:text="@string/menu_difficulty_normal"
-                        android:textColor="@color/arcade_ink"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/btnHard"
-                        android:layout_width="0dp"
-                        android:layout_height="match_parent"
-                        android:layout_marginStart="5dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_arcade_pill"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:text="@string/menu_difficulty_hard"
-                        android:textColor="@color/arcade_ink"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
+                <TextView
+                    android:id="@+id/btnHard"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="5dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_arcade_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:text="@string/menu_difficulty_hard"
+                    android:textColor="@color/arcade_ink"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/btnCreate"
+                android:layout_width="match_parent"
+                android:layout_height="70dp"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/bg_arcade_primary"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/lobby_create_room"
+                android:textColor="@color/arcade_ink"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnJoin"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginTop="9dp"
+                android:background="@drawable/bg_arcade_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/lobby_join_room"
+                android:textColor="@color/arcade_ink"
+                android:textSize="17sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/textStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="12dp"
                 android:gravity="center"
-                android:text="@string/lobby_status_idle"
                 android:textColor="@color/arcade_paper"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/textError"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
+                android:layout_marginTop="4dp"
                 android:gravity="center"
                 android:textColor="@color/danger"
                 android:textSize="13sp"
@@ -321,25 +220,26 @@
                 android:visibility="gone" />
 
             <TextView
-                android:id="@+id/btnConnect"
-                android:layout_width="match_parent"
-                android:layout_height="70dp"
-                android:layout_marginHorizontal="26dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_arcade_primary"
+                android:id="@+id/btnAdvanced"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_arcade_pill"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:text="@string/lobby_start"
+                android:paddingHorizontal="18dp"
+                android:text="@string/lobby_advanced"
                 android:textColor="@color/arcade_ink"
-                android:textSize="22sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/btnBackMenu"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginHorizontal="26dp"
+                android:layout_height="46dp"
+                android:layout_marginHorizontal="20dp"
                 android:layout_marginTop="8dp"
                 android:background="@drawable/bg_arcade_pill"
                 android:clickable="true"
@@ -360,4 +260,84 @@
                 android:textSize="12sp" />
         </LinearLayout>
     </ScrollView>
+
+    <!-- 建房成功后的等待层：大字房间号 + 复制 + 取消 -->
+    <LinearLayout
+        android:id="@+id/waitGroup"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/arcade_scrim"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingHorizontal="26dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_arcade_card"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingTop="24dp"
+            android:paddingBottom="20dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/lobby_room_number"
+                android:textColor="@color/arcade_ink_soft"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/textRoomId"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:letterSpacing="0.12"
+                android:textColor="@color/arcade_ink"
+                android:textSize="54sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/textWaitHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:text="@string/lobby_waiting"
+                android:textColor="@color/arcade_ink_soft"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/btnCopy"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_arcade_primary"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/lobby_copy_room"
+                android:textColor="@color/arcade_ink"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnCancel"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_arcade_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/lobby_cancel"
+                android:textColor="@color/arcade_ink"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </LinearLayout>
 </FrameLayout>

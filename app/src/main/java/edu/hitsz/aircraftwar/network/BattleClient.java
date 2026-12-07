@@ -63,8 +63,13 @@ public final class BattleClient {
     private volatile PrintWriter output;
     private String playerId = "";
     private String name = "";
-    private String joinRoomId = "";
-    private int joinDifficulty = 2;
+
+    /** 连接成功后要做的第一件事：建房还是加入。 */
+    private enum PendingAction { NONE, CREATE, JOIN }
+
+    private PendingAction pendingAction = PendingAction.NONE;
+    private int pendingDifficulty = 2;
+    private String pendingRoomId = "";
 
     public BattleClient(Listener listener) {
         this.listener = listener;
@@ -94,18 +99,26 @@ public final class BattleClient {
 
     // ==================== 连接 ====================
 
-    /**
-     * 连接后自动发 HELLO + JOIN。
-     *
-     * @param roomId     为空表示快速匹配
-     * @param difficulty 房主（先到者）的难度生效
-     */
-    public void connect(String host, int port, String playerId, String name,
-                        String roomId, int difficulty) {
+    /** 建房：连接后发 CREATE，服务端生成房间号并回 ROOM。 */
+    public void connectForCreate(String host, int port, String playerId, String name, int difficulty) {
         this.playerId = playerId;
         this.name = name;
-        this.joinRoomId = roomId == null ? "" : roomId;
-        this.joinDifficulty = difficulty;
+        this.pendingAction = PendingAction.CREATE;
+        this.pendingDifficulty = difficulty;
+        this.pendingRoomId = "";
+        startConnection(host, port);
+    }
+
+    /** 加入：连接后发 JOIN；房间不存在/已满会收到 ERROR。 */
+    public void connectForJoin(String host, int port, String playerId, String name, String roomId) {
+        this.playerId = playerId;
+        this.name = name;
+        this.pendingAction = PendingAction.JOIN;
+        this.pendingRoomId = roomId == null ? "" : roomId.trim();
+        startConnection(host, port);
+    }
+
+    private void startConnection(String host, int port) {
         stateMachine.onConnecting();
         Thread thread = new Thread(() -> runConnection(host, port), "battle-reader");
         thread.setDaemon(true);
@@ -133,7 +146,11 @@ public final class BattleClient {
                 }
                 stateMachine.onConnected();
                 sendHello();
-                join(joinRoomId, joinDifficulty);
+                if (pendingAction == PendingAction.CREATE) {
+                    createRoom(pendingDifficulty);
+                } else if (pendingAction == PendingAction.JOIN) {
+                    join(pendingRoomId, 0);
+                }
                 mainHandler.postDelayed(pingTask, BattleProtocol.PING_INTERVAL_MS);
             });
 
@@ -169,6 +186,13 @@ public final class BattleClient {
     public void join(String roomId, int difficulty) {
         JsonObject message = message(BattleProtocol.JOIN);
         message.addProperty(BattleProtocol.FIELD_ROOM_ID, roomId == null ? "" : roomId.trim());
+        message.addProperty(BattleProtocol.FIELD_DIFFICULTY, difficulty);
+        send(message);
+    }
+
+    /** 建房：difficulty 由房主决定，服务端回 ROOM 带上房间号。 */
+    public void createRoom(int difficulty) {
+        JsonObject message = message(BattleProtocol.CREATE);
         message.addProperty(BattleProtocol.FIELD_DIFFICULTY, difficulty);
         send(message);
     }

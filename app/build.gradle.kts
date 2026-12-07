@@ -17,10 +17,10 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // S4：默认连宿主机。大厅页允许手填覆盖，这里只提供"开箱即用"的默认值。
-        buildConfigField("String", "BATTLE_HOST", "\"10.0.2.2\"")
+        // S4：默认连本机（模拟器/真机都先 adb reverse，见 docs/20 操作手册）。
+        buildConfigField("String", "BATTLE_HOST", "\"127.0.0.1\"")
         buildConfigField("int", "BATTLE_PORT", "8888")
-        buildConfigField("String", "RANKING_BASE_URL", "\"http://10.0.2.2:8080\"")
+        buildConfigField("String", "RANKING_BASE_URL", "\"http://127.0.0.1:8080\"")
     }
 
     buildTypes {
