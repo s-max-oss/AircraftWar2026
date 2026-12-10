@@ -1,5 +1,16 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
+}
+
+// S6：Release 签名材料只放本机 local.properties（该文件与 *.jks 都不入库，见 AGENTS §9）。
+// 新机器上没有这段配置时 assembleDebug 照常，assembleRelease 只会产出 unsigned 包。
+val releaseSigning = Properties().apply {
+    rootProject.file("local.properties")
+        .takeIf { it.exists() }
+        ?.inputStream()
+        ?.use { load(it) }
 }
 
 android {
@@ -23,11 +34,34 @@ android {
         buildConfigField("String", "RANKING_BASE_URL", "\"http://127.0.0.1:8080\"")
     }
 
+    // S6：签名配置从 local.properties 读，缺配置时 release 仍可构建为 unsigned（便于 CI/换机）。
+    signingConfigs {
+        create("release") {
+            val storePath = releaseSigning.getProperty("RELEASE_STORE_FILE")
+            if (storePath != null) {
+                storeFile = rootProject.file(storePath)
+                storePassword = releaseSigning.getProperty("RELEASE_STORE_PASSWORD")
+                keyAlias = releaseSigning.getProperty("RELEASE_KEY_ALIAS")
+                keyPassword = releaseSigning.getProperty("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            // AGP 9 的 packageScope 是实验特性：本工程把优化限定在 androidx/kotlin 包后，
+            // 真机 release 启动报 `IllegalAccessError: kotlin.sequences.d ...`（部分优化导致
+            // 包内可见性不一致）。这里改回全量 R8，等 S7 再评估是否值得引入 packageScope。
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+            }
+            // Gson DTO 的字段名是协议的一部分，见 proguard-rules.pro
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            if (releaseSigning.getProperty("RELEASE_STORE_FILE") != null) {
+                signingConfig = signingConfigs.getByName("release")
             }
         }
     }
