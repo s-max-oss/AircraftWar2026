@@ -35,6 +35,7 @@ public class RecordListAdapter extends BaseAdapter {
     private final Context context;
     private final boolean rankingMode;
     private final boolean showDelete;
+    private final boolean cloudMode;
     private final OnDeleteListener deleteListener;
     private final SimpleDateFormat dateFormat =
             new SimpleDateFormat("MM-dd HH:mm", Locale.getDefault());
@@ -48,11 +49,21 @@ public class RecordListAdapter extends BaseAdapter {
     /** 云端榜不能删（删不了别人的成绩），复用同一行布局但隐藏行末按钮。 */
     public RecordListAdapter(Context context, boolean rankingMode, OnDeleteListener deleteListener,
                              boolean showDelete) {
+        this(context, rankingMode, deleteListener, showDelete, false);
+    }
+
+    /**
+     * 云端榜模式：服务端只存 name/score/difficulty/recordTime，没有击杀数与存活时长，
+     * 副标题改显示"难度 · 上传时间"，不能把缺失字段当成真实的 0。
+     */
+    public RecordListAdapter(Context context, boolean rankingMode, OnDeleteListener deleteListener,
+                             boolean showDelete, boolean cloudMode) {
         this.context = context;
         this.inflater = LayoutInflater.from(context);
         this.rankingMode = rankingMode;
         this.deleteListener = deleteListener;
         this.showDelete = showDelete;
+        this.cloudMode = cloudMode;
     }
 
     public void submit(List<GameRecord> records) {
@@ -113,8 +124,15 @@ public class RecordListAdapter extends BaseAdapter {
         String difficulty = DifficultyLabels.of(context, record.getInitialDifficulty());
         String duration = formatDuration(record.getGameTime());
         if (rankingMode) {
-            holder.meta.setText(context.getString(R.string.record_meta_ranking,
-                    difficulty, record.getEnemiesKilled(), duration));
+            if (cloudMode) {
+                String uploadedAt = record.getRecordTime() > 0
+                        ? dateFormat.format(new Date(record.getRecordTime())) : "--";
+                holder.meta.setText(context.getString(R.string.record_meta_cloud,
+                        difficulty, uploadedAt));
+            } else {
+                holder.meta.setText(context.getString(R.string.record_meta_ranking,
+                        difficulty, record.getEnemiesKilled(), duration));
+            }
             holder.metaSub.setVisibility(View.GONE);
         } else {
             holder.meta.setText(context.getString(R.string.record_meta_record,

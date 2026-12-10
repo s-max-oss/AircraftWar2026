@@ -104,6 +104,8 @@
     <string name="record_seed_done">已生成 %1$d 条测试数据</string>
     <string name="record_delete_desc">删除 %1$s 的 %2$d 分记录</string>
     <string name="record_meta_ranking">%1$s · 击杀 %2$d · %3$s</string>
+    <!-- 云端榜只有分数/难度/上传时间；不再复用"击杀 0 · 00:00"这种假数据 -->
+    <string name="record_meta_cloud">%1$s · %2$s 上传</string>
     <string name="record_meta_record">%1$s · Lv.%2$d · 击杀 %3$d</string>
     <string name="record_meta_record_sub">%1$s · %2$s</string>
     <string name="common_back">返回</string>

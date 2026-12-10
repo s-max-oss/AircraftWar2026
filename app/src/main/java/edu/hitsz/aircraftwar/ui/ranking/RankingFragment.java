@@ -84,7 +84,7 @@ public class RankingFragment extends Fragment {
                 .get(CloudRankViewModel.class);
 
         localAdapter = new RecordListAdapter(requireContext(), true, this::deleteRecord, true);
-        cloudAdapter = new RecordListAdapter(requireContext(), true, null, false);
+        cloudAdapter = new RecordListAdapter(requireContext(), true, null, false, true);
         binding.listRanking.setAdapter(localAdapter);
         binding.listRanking.setEmptyView(binding.emptyState);
 

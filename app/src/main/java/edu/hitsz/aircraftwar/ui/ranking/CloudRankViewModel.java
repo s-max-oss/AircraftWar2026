@@ -16,8 +16,8 @@ import edu.hitsz.aircraftwar.network.RankingApi;
  * 云端榜状态：拉取失败只给横幅，不影响本地榜。
  *
  * <p>服务端返回的是 {@code {name,score,difficulty,recordTime}}，这里转成
- * {@link GameRecord} 复用 S3 的 {@code RecordListAdapter}——少一个 Adapter，
- * 云端行没有击杀/时长，对应字段填 0。
+ * {@link GameRecord} 复用 S3 的 {@code RecordListAdapter}——少一个 Adapter；
+ * 击杀数/时长没有对应字段，Adapter 的云端模式改显示上传时间。
  */
 public class CloudRankViewModel extends ViewModel {
 
