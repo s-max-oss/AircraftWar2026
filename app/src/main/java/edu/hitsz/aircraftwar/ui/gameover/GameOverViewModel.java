@@ -11,6 +11,7 @@ import java.util.concurrent.Executors;
 
 import edu.hitsz.aircraftwar.core.record.GameRecord;
 import edu.hitsz.aircraftwar.data.repository.RecordRepository;
+import edu.hitsz.aircraftwar.network.RankingApi;
 
 /**
  * 结算页的数据任务：先把本局入库，再算“历史最佳”。
@@ -37,6 +38,8 @@ public class GameOverViewModel extends ViewModel {
 
     private final MutableLiveData<BestResult> bestResult = new MutableLiveData<>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    /** 云榜只传一次；ViewModel 旋转不重建，页面重建也不会重复上传。 */
+    private boolean cloudUploaded;
 
     public GameOverViewModel(RecordRepository repository, GameRecord record) {
         // 先查旧最佳、再插入：顺序反了会把本局算进“历史最佳”，永远显示新纪录。
@@ -61,6 +64,29 @@ public class GameOverViewModel extends ViewModel {
     public LiveData<BestResult> bestResult() {
         // 结算页只观察“最佳分/是否新纪录”，不直接碰数据库。
         return bestResult;
+    }
+
+    /**
+     * S4：把本局成绩异步上传到云榜。
+     *
+     * <p>失败只记日志：本地 SQLite 已是真相源，云榜不可达不能让结算页报错或阻塞。
+     */
+    public void uploadIfNeeded(RankingApi api, String name, int score, int difficulty) {
+        if (cloudUploaded) {
+            return;
+        }
+        cloudUploaded = true;
+        api.upload(name, score, difficulty, new RankingApi.ResultCallback<Boolean>() {
+            @Override
+            public void onSuccess(Boolean result) {
+                Log.i(TAG, "云榜上传成功");
+            }
+
+            @Override
+            public void onFailure(String message) {
+                Log.w(TAG, "云榜上传失败: " + message);
+            }
+        });
     }
 
     @Override

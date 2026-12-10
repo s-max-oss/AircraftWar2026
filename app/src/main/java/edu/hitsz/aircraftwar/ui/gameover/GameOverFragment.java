@@ -1,5 +1,6 @@
 package edu.hitsz.aircraftwar.ui.gameover;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -17,6 +18,8 @@ import edu.hitsz.aircraftwar.R;
 import edu.hitsz.aircraftwar.core.record.GameRecord;
 import edu.hitsz.aircraftwar.data.repository.RecordRepository;
 import edu.hitsz.aircraftwar.databinding.FragmentGameoverBinding;
+import edu.hitsz.aircraftwar.network.NetworkConfig;
+import edu.hitsz.aircraftwar.network.RankingApi;
 import edu.hitsz.aircraftwar.ui.MainActivity;
 import edu.hitsz.aircraftwar.ui.common.ArcadeAccessibility;
 import edu.hitsz.aircraftwar.ui.common.DifficultyLabels;
@@ -37,6 +40,7 @@ public class GameOverFragment extends Fragment {
     private FragmentGameoverBinding binding;
     private String playerName;
     private int difficulty;
+    private boolean battleMode;
     private OnBackPressedCallback backCallback;
     private GameOverViewModel viewModel;
 
@@ -92,6 +96,11 @@ public class GameOverFragment extends Fragment {
         viewModel = new ViewModelProvider(this,
                 new SimpleViewModelFactory(() -> new GameOverViewModel(repository, record)))
                 .get(GameOverViewModel.class);
+        // S4：异步传云榜。失败只记日志；大厅手填过 IP 时跟随同一服务器。
+        String host = requireContext().getSharedPreferences("lobby", Context.MODE_PRIVATE)
+                .getString("host", NetworkConfig.defaultHost());
+        viewModel.uploadIfNeeded(new RankingApi(NetworkConfig.rankingBaseUrl(host)),
+                playerName, score, difficulty);
         // LiveData 只在该结算页可见时回调；旋转后 ViewModel 还在，不会重复入库。
         viewModel.bestResult().observe(getViewLifecycleOwner(), result -> {
             if (result == null) {
@@ -104,6 +113,8 @@ public class GameOverFragment extends Fragment {
         binding.btnRestart.setOnClickListener(v -> restart());
         binding.btnBackMenu.setOnClickListener(v -> backToMenu());
 
+        renderBattleResult(args, score);
+
         backCallback = new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
@@ -114,8 +125,44 @@ public class GameOverFragment extends Fragment {
                 .addCallback(getViewLifecycleOwner(), backCallback);
     }
 
+    /**
+     * S4：联机结算卡片。单机参数里 battle=false，整块不显示，页面与 S3 完全一致。
+     */
+    private void renderBattleResult(Bundle args, int myScore) {
+        battleMode = args != null && args.getBoolean(GameFragment.GameOverArgs.BATTLE, false);
+        if (!battleMode) {
+            return;
+        }
+        String outcome = args.getString(GameFragment.GameOverArgs.BATTLE_OUTCOME);
+        if ("win".equals(outcome)) {
+            binding.textBattleOutcome.setText(R.string.gameover_battle_win);
+        } else if ("lose".equals(outcome)) {
+            binding.textBattleOutcome.setText(R.string.gameover_battle_lose);
+        } else {
+            binding.textBattleOutcome.setText(R.string.gameover_battle_draw);
+        }
+        String opponentName = args.getString(GameFragment.GameOverArgs.OPPONENT_NAME, "");
+        if (opponentName == null || opponentName.isEmpty()) {
+            opponentName = getString(R.string.menu_default_player);
+        }
+        int opponentScore = args.getInt(GameFragment.GameOverArgs.OPPONENT_SCORE, 0);
+        binding.textBattleLine.setText(getString(R.string.gameover_battle_line,
+                myScore, opponentName, opponentScore));
+        boolean opponentOffline = args.getBoolean(
+                GameFragment.GameOverArgs.OPPONENT_OFFLINE, false);
+        binding.textBattleOffline.setVisibility(opponentOffline ? View.VISIBLE : View.GONE);
+        binding.battleCard.setVisibility(View.VISIBLE);
+        // 联机再来一局 = 回大厅重新匹配，不是直接开单机局。
+        binding.btnRestart.setText(R.string.gameover_battle_rematch);
+    }
+
     /** 再来一局：先把这一局（game + gameover）从回退栈清掉，再用同一难度重进游戏页。 */
     private void restart() {
+        if (battleMode) {
+            ((MainActivity) requireActivity()).resetBattle();
+            NavHostFragment.findNavController(this).popBackStack(R.id.lobbyFragment, false);
+            return;
+        }
         NavController navController = NavHostFragment.findNavController(this);
         navController.popBackStack(R.id.gameFragment, true);
 
@@ -126,6 +173,9 @@ public class GameOverFragment extends Fragment {
     }
 
     private void backToMenu() {
+        if (battleMode) {
+            ((MainActivity) requireActivity()).resetBattle();
+        }
         NavHostFragment.findNavController(this).popBackStack(R.id.menuFragment, false);
     }
 

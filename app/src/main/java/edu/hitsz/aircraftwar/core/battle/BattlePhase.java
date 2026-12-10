@@ -1,0 +1,28 @@
+package edu.hitsz.aircraftwar.core.battle;
+
+/**
+ * 联机对局阶段。
+ *
+ * <pre>
+ * DISCONNECTED -> CONNECTING -> WAITING(房间未满) -> RUNNING
+ *      -> ME_DEAD(自己死亡、等待对手) -> OVER
+ * 任意阶段 -> DISCONNECTED(断线/服务端关闭)
+ * </pre>
+ *
+ * <p>为什么要单独有 {@code ME_DEAD}：指导书要求"两方都死亡才结束"，
+ * 自己死了不能立刻跳结算页，要停在画面上等对手也死亡（或超时/掉线）。
+ */
+public enum BattlePhase {
+    /** 还没连或已断开。 */
+    DISCONNECTED,
+    /** Socket 正在连接。 */
+    CONNECTING,
+    /** 已连接、等对手加入（或快速匹配排队中）。 */
+    WAITING,
+    /** 对局进行中。 */
+    RUNNING,
+    /** 自己已阵亡，等待对手阵亡/超时。 */
+    ME_DEAD,
+    /** 已收到 OVER，可以跳结算页。 */
+    OVER
+}

@@ -1,5 +1,6 @@
 package edu.hitsz.aircraftwar.ui.ranking;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -13,28 +14,38 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.fragment.NavHostFragment;
 
-import java.util.List;
-
 import edu.hitsz.aircraftwar.R;
 import edu.hitsz.aircraftwar.core.record.GameRecord;
 import edu.hitsz.aircraftwar.data.repository.RecordRepository;
 import edu.hitsz.aircraftwar.databinding.FragmentRankingBinding;
+import edu.hitsz.aircraftwar.network.NetworkConfig;
+import edu.hitsz.aircraftwar.network.RankingApi;
 import edu.hitsz.aircraftwar.ui.MainActivity;
 import edu.hitsz.aircraftwar.ui.common.ArcadeAccessibility;
 import edu.hitsz.aircraftwar.ui.common.RecordListAdapter;
 import edu.hitsz.aircraftwar.ui.common.SimpleViewModelFactory;
 
 /**
- * 排行榜页：视角只做三件事——切筛选、把查询结果交给 Adapter、删除后提示。
+ * 排行榜页：本地（SQLite）/ 云端（HTTP）两个数据源。
  *
- * <p>对应 {@code 实验4.pdf} p3 的“开发排行榜页面 / 展示 / 删除”三条；数据来自
- * {@link RankingViewModel} 的 LiveData，页面不直接碰 Cursor 或 SQLiteDatabase。
+ * <p>本地榜沿用 S3：难度筛选、第一名高亮、行末删除；云端榜只读（不能删别人的成绩），
+ * 复用同一个 Adapter 但隐藏删除按钮。两个数据源各用一个 Adapter 实例，切换时换
+ * {@code setAdapter}，避免"删了云端行"这种非法操作。
+ *
+ * <p>云端失败只在横幅提示，本地榜照常可用——本地 SQLite 始终是真相源。
  */
 public class RankingFragment extends Fragment {
 
+    private static final String PREFS = "lobby";
+    private static final String KEY_HOST = "host";
+
     private FragmentRankingBinding binding;
-    private RecordListAdapter adapter;
+    private RecordListAdapter localAdapter;
+    private RecordListAdapter cloudAdapter;
     private RankingViewModel viewModel;
+    private CloudRankViewModel cloudViewModel;
+    private boolean cloudMode;
+    private int localCount;
 
     @Nullable
     @Override
@@ -53,36 +64,96 @@ public class RankingFragment extends Fragment {
         ArcadeAccessibility.asSingleChoice(binding.chipSimple);
         ArcadeAccessibility.asSingleChoice(binding.chipNormal);
         ArcadeAccessibility.asSingleChoice(binding.chipHard);
+        ArcadeAccessibility.asSingleChoice(binding.chipLocal);
+        ArcadeAccessibility.asSingleChoice(binding.chipCloud);
 
         binding.btnBack.setOnClickListener(v ->
                 NavHostFragment.findNavController(this).popBackStack());
 
         RecordRepository repository = ((MainActivity) requireActivity()).records();
-        // ViewModel 跟着 Fragment 生命周期；LiveData 只在页面 STARTED 后回调，
-        // 旋转/回前台不会在主线程重新查库（查询在 ViewModel 的 Executor 里）。
         viewModel = new ViewModelProvider(this,
                 new SimpleViewModelFactory(() -> new RankingViewModel(repository)))
                 .get(RankingViewModel.class);
 
-        adapter = new RecordListAdapter(requireContext(), true, this::deleteRecord);
-        binding.listRanking.setAdapter(adapter);
-        // 0 条时 ListView 自动显示 emptyState（课件 p4 的“暂无记录”空态）。
+        // 大厅手填过 IP 的话，云榜跟随同一个服务器；没填就用 BuildConfig 默认值。
+        String host = requireContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_HOST, NetworkConfig.defaultHost());
+        cloudViewModel = new ViewModelProvider(this,
+                new SimpleViewModelFactory(() -> new CloudRankViewModel(
+                        new RankingApi(NetworkConfig.rankingBaseUrl(host)))))
+                .get(CloudRankViewModel.class);
+
+        localAdapter = new RecordListAdapter(requireContext(), true, this::deleteRecord, true);
+        cloudAdapter = new RecordListAdapter(requireContext(), true, null, false);
+        binding.listRanking.setAdapter(localAdapter);
         binding.listRanking.setEmptyView(binding.emptyState);
 
-        viewModel.items().observe(getViewLifecycleOwner(), this::render);
+        viewModel.items().observe(getViewLifecycleOwner(), records -> {
+            localCount = records.size();
+            if (!cloudMode) {
+                localAdapter.submit(records);
+                binding.textCount.setText(getString(R.string.ranking_count, records.size()));
+            }
+        });
+        cloudViewModel.items().observe(getViewLifecycleOwner(), records -> {
+            if (cloudMode) {
+                cloudAdapter.submit(records);
+                binding.textCount.setText(getString(R.string.ranking_count, records.size()));
+            }
+        });
+        cloudViewModel.loading().observe(getViewLifecycleOwner(), loading -> {
+            if (!cloudMode) {
+                return;
+            }
+            if (Boolean.TRUE.equals(loading)) {
+                binding.textCloudError.setText(R.string.ranking_cloud_loading);
+                binding.textCloudError.setVisibility(View.VISIBLE);
+            } else if (cloudViewModel.error().getValue() == null) {
+                binding.textCloudError.setVisibility(View.GONE);
+            }
+        });
+        cloudViewModel.error().observe(getViewLifecycleOwner(), error -> {
+            if (!cloudMode || error == null) {
+                return;
+            }
+            binding.textCloudError.setText(getString(R.string.ranking_cloud_error, error)
+                    + "\n" + getString(R.string.ranking_cloud_retry));
+            binding.textCloudError.setVisibility(View.VISIBLE);
+        });
+        binding.textCloudError.setOnClickListener(v -> {
+            if (cloudMode) {
+                cloudViewModel.load();
+            }
+        });
 
-        // 四个胶囊对应 0/1/2/3；0 是“全部”，与 RecordRepository.ALL_DIFFICULTIES 一致。
+        binding.chipLocal.setOnClickListener(v -> selectMode(false));
+        binding.chipCloud.setOnClickListener(v -> selectMode(true));
+
+        // 四个胶囊对应 0/1/2/3；0 是"全部"，与 RecordRepository.ALL_DIFFICULTIES 一致。
         binding.chipAll.setOnClickListener(v -> selectFilter(RecordRepository.ALL_DIFFICULTIES));
         binding.chipSimple.setOnClickListener(v -> selectFilter(1));
         binding.chipNormal.setOnClickListener(v -> selectFilter(2));
         binding.chipHard.setOnClickListener(v -> selectFilter(3));
 
         renderFilter(viewModel.currentDifficulty());
+        selectMode(false);
     }
 
-    private void render(List<GameRecord> records) {
-        adapter.submit(records);
-        binding.textCount.setText(getString(R.string.ranking_count, records.size()));
+    private void selectMode(boolean cloud) {
+        cloudMode = cloud;
+        applyChip(binding.chipLocal, !cloud);
+        applyChip(binding.chipCloud, cloud);
+        // 云端榜只有一个全服榜，难度筛选没有意义。
+        binding.filterRow.setVisibility(cloud ? View.GONE : View.VISIBLE);
+        binding.listRanking.setAdapter(cloud ? cloudAdapter : localAdapter);
+        binding.listRanking.setEmptyView(binding.emptyState);
+        binding.textCloudError.setVisibility(View.GONE);
+        if (cloud) {
+            binding.textCount.setText(R.string.ranking_cloud);
+            cloudViewModel.load();
+        } else {
+            binding.textCount.setText(getString(R.string.ranking_count, localCount));
+        }
     }
 
     private void selectFilter(int difficulty) {
@@ -113,7 +184,8 @@ public class RankingFragment extends Fragment {
     public void onDestroyView() {
         // ViewBinding 持有整棵视图树；Fragment 视图销毁必须置空，否则页面不可见时仍持有 View。
         binding = null;
-        adapter = null;
+        localAdapter = null;
+        cloudAdapter = null;
         super.onDestroyView();
     }
 }

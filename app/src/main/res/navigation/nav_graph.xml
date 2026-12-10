@@ -25,6 +25,20 @@
         <action
             android:id="@+id/action_menu_to_record"
             app:destination="@id/recordFragment" />
+        <action
+            android:id="@+id/action_menu_to_lobby"
+            app:destination="@id/lobbyFragment" />
+    </fragment>
+
+    <!-- S4：联机大厅。连接建立后等服务端 START，再带着 battle=true 进游戏页。 -->
+    <fragment
+        android:id="@+id/lobbyFragment"
+        android:name="edu.hitsz.aircraftwar.ui.lobby.LobbyFragment"
+        android:label="@string/lobby_title">
+
+        <action
+            android:id="@+id/action_lobby_to_game"
+            app:destination="@id/gameFragment" />
     </fragment>
 
     <fragment
@@ -43,6 +57,15 @@
             android:name="difficulty"
             android:defaultValue="2"
             app:argType="integer" />
+        <!-- S4：联机标记与自己的连接 ID（结算时判断胜负）。 -->
+        <argument
+            android:name="battle"
+            android:defaultValue="false"
+            app:argType="boolean" />
+        <argument
+            android:name="playerId"
+            app:argType="string"
+            app:nullable="true" />
 
         <action
             android:id="@+id/action_game_to_gameover"
@@ -88,6 +111,27 @@
             android:name="recordTime"
             android:defaultValue="0L"
             app:argType="long" />
+        <!-- S4：联机结算数据；单机时为 false / 空，页面不显示对战卡片。 -->
+        <argument
+            android:name="battle"
+            android:defaultValue="false"
+            app:argType="boolean" />
+        <argument
+            android:name="battleOutcome"
+            app:argType="string"
+            app:nullable="true" />
+        <argument
+            android:name="opponentName"
+            app:argType="string"
+            app:nullable="true" />
+        <argument
+            android:name="opponentScore"
+            android:defaultValue="0"
+            app:argType="integer" />
+        <argument
+            android:name="opponentOffline"
+            android:defaultValue="false"
+            app:argType="boolean" />
     </fragment>
 
     <fragment

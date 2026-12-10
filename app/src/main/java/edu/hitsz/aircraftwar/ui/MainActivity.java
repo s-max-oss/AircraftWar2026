@@ -9,6 +9,7 @@ import androidx.core.view.WindowInsetsControllerCompat;
 
 import edu.hitsz.aircraftwar.R;
 import edu.hitsz.aircraftwar.data.repository.RecordRepository;
+import edu.hitsz.aircraftwar.network.BattleClient;
 import edu.hitsz.aircraftwar.platform.audio.GameAudio;
 import edu.hitsz.aircraftwar.platform.storage.RecordDaoFactory;
 
@@ -29,6 +30,7 @@ public class MainActivity extends AppCompatActivity {
 
     private GameAudio gameAudio;
     private RecordRepository recordRepository;
+    private BattleClient battleClient;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,6 +63,28 @@ public class MainActivity extends AppCompatActivity {
         return recordRepository;
     }
 
+    /**
+     * 全局唯一的对战连接。
+     *
+     * <p>为什么挂在 Activity：大厅建立连接、游戏页收发消息、结算页收结果，
+     * 跨 Fragment 必须同一条 Socket；连接断开或换一局时用 {@link #resetBattle()} 重建。
+     * 监听者由页面自己 {@code setListener} 切换，Client 不持有页面。
+     */
+    public BattleClient battle() {
+        if (battleClient == null || battleClient.isClosed()) {
+            battleClient = new BattleClient(null);
+        }
+        return battleClient;
+    }
+
+    /** 关闭并丢弃当前连接；返回大厅、退出对局时调用。 */
+    public void resetBattle() {
+        if (battleClient != null) {
+            battleClient.close();
+            battleClient = null;
+        }
+    }
+
     @Override
     protected void onPause() {
         super.onPause();
@@ -76,6 +100,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onDestroy() {
+        resetBattle();
         gameAudio.release();
         super.onDestroy();
     }

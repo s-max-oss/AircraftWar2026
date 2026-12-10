@@ -63,6 +63,11 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         this.touchController = new TouchController(game.getHeroAircraft(), this);
     }
 
+    /** S4：联机对手分数，转发给渲染器；传 -1 关闭对手板。 */
+    public void setOpponentState(int score, boolean alive) {
+        renderer.setOpponentState(score, alive);
+    }
+
     @Override
     public void surfaceCreated(SurfaceHolder surfaceHolder) {
         // Surface 缓冲按视口比例固定，但宽度压到 720：铺满屏幕的同时，
