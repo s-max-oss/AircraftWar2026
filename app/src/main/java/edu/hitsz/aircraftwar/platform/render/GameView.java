@@ -10,6 +10,7 @@ import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.WindowInsets;
 
+import edu.hitsz.aircraftwar.BuildConfig;
 import edu.hitsz.aircraftwar.core.config.GameConfig;
 import edu.hitsz.aircraftwar.core.logic.GameLogic;
 import edu.hitsz.aircraftwar.platform.input.TouchController;
@@ -144,8 +145,9 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
             renderFrame();
             frames++;
 
-            // 每 50 帧（约 2 秒）打一条实测帧率，用于验收时对比桌面版
-            if (frames >= 50) {
+            // 每 50 帧（约 2 秒）打一条实测帧率，用于验收时对比桌面版。
+            // S6 打包口径：release 不再输出该日志（验收数据用 debug 包 + SurfaceFlinger 时间戳采集）。
+            if (BuildConfig.DEBUG && frames >= 50) {
                 long elapsed = SystemClock.elapsedRealtime() - windowStart;
                 Log.i("AircraftWar", "fps≈" + String.format(java.util.Locale.US, "%.1f", frames * 1000f / elapsed)
                         + " (" + frames + " 帧 / " + elapsed + "ms)");
