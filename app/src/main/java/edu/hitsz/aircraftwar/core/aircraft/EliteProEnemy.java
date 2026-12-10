@@ -8,6 +8,7 @@ import edu.hitsz.aircraftwar.core.strategy.ScatterShootStrategy;
 
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Random;
 
 /**
  * 顶级精英敌机：可射击、掉落加火力道具。
@@ -50,16 +51,17 @@ public class EliteProEnemy extends EnemyAircraft {
     /**
      * 顶级精英敌机掉落：80% 概率掉加火力道具。
      *
+     * @param random 本局随机源
      * @return 掉落物列表
      */
     @Override
-    public List<Drop> drop() {
+    public List<Drop> drop(Random random) {
         List<Drop> res = new LinkedList<>();
         int x = this.getLocationX();
         int y = this.getLocationY();
         int speedX = 0;
         int speedY = this.getSpeedY();
-        if (Math.random() < 0.8) {
+        if (random.nextDouble() < 0.8) {
             DropFactory factory = DropFactoryManager.getFactory("AddBullet");
             res.add(factory.createDrop(x, y, speedX, speedY + GameConfig.scaledSpeed(2)));
         }

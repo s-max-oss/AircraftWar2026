@@ -5,6 +5,7 @@ import edu.hitsz.aircraftwar.core.drop.Drop;
 
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Random;
 
 /**
  * 所有敌机的抽象父类。
@@ -33,10 +34,11 @@ public abstract class EnemyAircraft extends AbstractAircraft {
     /**
      * 敌机掉落道具：默认不掉落。
      *
+     * @param random 本局随机源
      * @return 掉落物列表
      */
     @Override
-    public List<Drop> drop() {
+    public List<Drop> drop(Random random) {
         return new LinkedList<>();
     }
 }

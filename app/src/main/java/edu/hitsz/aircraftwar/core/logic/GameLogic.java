@@ -19,6 +19,7 @@ import edu.hitsz.aircraftwar.core.observer.EnemyObserver;
 
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Random;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -85,9 +86,29 @@ public abstract class GameLogic implements BattleContext {
     protected final GameEvents events;
     protected final PlayerLevelManager levelManager;
 
+    /**
+     * 本局唯一的随机源（S5）。
+     *
+     * <p>为什么从 {@code Math.random()} 改成注入：{@code Math.random()} 是进程级共享的隐式状态，
+     * 既没法复现，也没法让两台设备打"同一关"。现在敌人出生 x、速度、掉落判定全部走这一个
+     * {@link Random}；普通局传 {@code new Random()}（行为随机），每日挑战传
+     * {@link DailySeed#randomFor(String)}（同一天同序列）。
+     */
+    protected final Random random;
+
     public GameLogic(String userName, int initialDifficulty, GameEvents events) {
+        this(userName, initialDifficulty, events, new Random());
+    }
+
+    /**
+     * 可注入随机源的构造器：每日挑战用固定种子复现同一关，单测用它构造确定性对局。
+     *
+     * @param random 本局随机源；为 {@code null} 时退回随机
+     */
+    public GameLogic(String userName, int initialDifficulty, GameEvents events, Random random) {
         this.userName = userName;
         this.events = events;
+        this.random = random == null ? new Random() : random;
         this.gameStartTime = System.currentTimeMillis();
         this.enemiesKilled = 0;
         this.difficultyLevel = initialDifficulty;
@@ -251,7 +272,8 @@ public abstract class GameLogic implements BattleContext {
                             levelManager.addExp(GameConfig.SCORE_MOB);
                         }
                         enemiesKilled++;
-                        List<Drop> newDrops = enemyAircraft.drop();
+                        // 掉落判定也用本局随机源：每日挑战里"哪架敌机掉什么"才能两端一致。
+                        List<Drop> newDrops = enemyAircraft.drop(random);
                         registerDropObservers(newDrops);
                         drops.addAll(newDrops);
                     }

@@ -5,6 +5,8 @@ import edu.hitsz.aircraftwar.core.aircraft.factory.EnemyAircraftFactory;
 import edu.hitsz.aircraftwar.core.aircraft.factory.EnemyAircraftFactoryManager;
 import edu.hitsz.aircraftwar.core.config.GameConfig;
 
+import java.util.Random;
+
 /**
  * 简单难度：不召唤 Boss、不升难度、敌机只有普通与精英两种。
  *
@@ -17,7 +19,12 @@ import edu.hitsz.aircraftwar.core.config.GameConfig;
 public class SimpleGame extends GameLogic {
 
     public SimpleGame(String userName, GameEvents events) {
-        super(userName, 1, events);
+        this(userName, events, new Random());
+    }
+
+    /** S5：每日挑战/单测注入固定随机源，生成序列可复现。 */
+    public SimpleGame(String userName, GameEvents events, Random random) {
+        super(userName, 1, events, random);
         initializeDifficultySettings();
     }
 
@@ -36,20 +43,20 @@ public class SimpleGame extends GameLogic {
     protected void spawnEnemyAircrafts() {
         // 简单难度只生成普通敌机和精英敌机
         if (enemyAircrafts.size() < enemyMaxNumber) {
-            int x = (int) (Math.random() * (GameConfig.WINDOW_WIDTH - GameConfig.Sprite.MOB.width));
+            int x = (int) (random.nextDouble() * (GameConfig.WINDOW_WIDTH - GameConfig.Sprite.MOB.width));
             int y = 0;
             EnemyAircraftFactory factory = EnemyAircraftFactoryManager.getFactory("MobEnemy");
-            enemyAircrafts.add(factory.createAircraft(x, y, difficultyLevel));
+            enemyAircrafts.add(factory.createAircraft(x, y, difficultyLevel, random));
         }
 
         eliteEnemySpawnCounter++;
         if (eliteEnemySpawnCounter >= eliteEnemySpawnCycle) {
             eliteEnemySpawnCounter = 0;
             if (enemyAircrafts.size() < eliteEnemyMaxNumber + enemyMaxNumber) {
-                int x = (int) (Math.random() * (GameConfig.WINDOW_WIDTH - GameConfig.Sprite.ELITE.width));
+                int x = (int) (random.nextDouble() * (GameConfig.WINDOW_WIDTH - GameConfig.Sprite.ELITE.width));
                 int y = 0;
                 EnemyAircraftFactory factory = EnemyAircraftFactoryManager.getFactory("EliteEnemy");
-                enemyAircrafts.add(factory.createAircraft(x, y, difficultyLevel));
+                enemyAircrafts.add(factory.createAircraft(x, y, difficultyLevel, random));
             }
         }
     }

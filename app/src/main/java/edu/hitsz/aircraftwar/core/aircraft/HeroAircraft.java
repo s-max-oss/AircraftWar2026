@@ -8,6 +8,7 @@ import edu.hitsz.aircraftwar.core.strategy.ShootStrategy;
 
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Random;
 
 /**
  * 英雄飞机，游戏玩家操控。
@@ -231,10 +232,11 @@ public class HeroAircraft extends AbstractAircraft {
     /**
      * 英雄机不掉落道具。
      *
+     * @param random 本局随机源（英雄机不用）
      * @return 空列表
      */
     @Override
-    public List<Drop> drop() {
+    public List<Drop> drop(Random random) {
         return new LinkedList<>();
     }
 }

@@ -8,6 +8,7 @@ import edu.hitsz.aircraftwar.core.strategy.RingShootStrategy;
 
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Random;
 
 /**
  * Boss 敌机：环形弹幕、固定 5 档掉落。
@@ -51,16 +52,17 @@ public class Boss extends EnemyAircraft {
     /**
      * Boss 掉落：五档等概率，先命中者生效。
      *
+     * @param random 本局随机源
      * @return 掉落物列表
      */
     @Override
-    public List<Drop> drop() {
+    public List<Drop> drop(Random random) {
         List<Drop> res = new LinkedList<>();
         int x = this.getLocationX();
         int y = this.getLocationY();
         int speedX = 0;
         int speedY = this.getSpeedY();
-        double rand = Math.random();
+        double rand = random.nextDouble();
         if (rand < 0.2) {
             res.add(DropFactoryManager.getFactory("Bomb").createDrop(x, y, speedX, speedY + GameConfig.scaledSpeed(2)));
         } else if (rand < 0.4) {

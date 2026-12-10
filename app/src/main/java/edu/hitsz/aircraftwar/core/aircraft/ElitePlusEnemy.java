@@ -8,6 +8,7 @@ import edu.hitsz.aircraftwar.core.strategy.ScatterShootStrategy;
 
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Random;
 
 /**
  * 高级精英敌机：可射击、按四档概率掉落道具。
@@ -51,10 +52,11 @@ public class ElitePlusEnemy extends EnemyAircraft {
     /**
      * 高级精英敌机掉落：连抽四档，先命中者生效。
      *
+     * @param random 本局随机源
      * @return 掉落物列表
      */
     @Override
-    public List<Drop> drop() {
+    public List<Drop> drop(Random random) {
         List<Drop> res = new LinkedList<>();
         int x = this.getLocationX();
         int y = this.getLocationY();
@@ -62,13 +64,13 @@ public class ElitePlusEnemy extends EnemyAircraft {
         int speedY = this.getSpeedY();
 
         // 25% 概率掉 AddBulletPlus
-        if (Math.random() < 0.25) {
+        if (random.nextDouble() < 0.25) {
             DropFactory factory = DropFactoryManager.getFactory("AddBulletPlus");
             res.add(factory.createDrop(x, y, speedX, speedY + GameConfig.scaledSpeed(2)));
-        } else if (Math.random() < 0.5) {
+        } else if (random.nextDouble() < 0.5) {
             DropFactory factory = DropFactoryManager.getFactory("AddBullet");
             res.add(factory.createDrop(x, y, speedX, speedY + GameConfig.scaledSpeed(2)));
-        } else if (Math.random() < 0.75) {
+        } else if (random.nextDouble() < 0.75) {
             DropFactory factory = DropFactoryManager.getFactory("Hp");
             res.add(factory.createDrop(x, y, speedX, speedY + GameConfig.scaledSpeed(2)));
         } else {

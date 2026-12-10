@@ -7,6 +7,7 @@ import edu.hitsz.aircraftwar.core.strategy.ShootStrategy;
 
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Random;
 
 /**
  * 所有种类飞机的抽象父类。
@@ -105,9 +106,12 @@ public abstract class AbstractAircraft extends AbstractFlyingObject {
     /**
      * 飞机掉落道具：可掉落对象返回掉落物列表，其余空实现。
      *
+     * <p>S5 起接收本局随机源：掉落判定属于"关卡的一部分"，每日挑战要能复现。
+     *
+     * @param random 本局随机源
      * @return 掉落物列表
      */
-    public List<Drop> drop() {
+    public List<Drop> drop(Random random) {
         return new LinkedList<>();
     }
 

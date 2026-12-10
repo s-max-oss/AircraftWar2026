@@ -6,6 +6,7 @@ import edu.hitsz.aircraftwar.core.drop.Drop;
 
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Random;
 
 /**
  * 普通敌机：不可射击、不掉落道具。
@@ -42,10 +43,11 @@ public class MobEnemy extends EnemyAircraft {
     /**
      * 普通敌机不掉落道具。
      *
+     * @param random 本局随机源（普通敌机不用）
      * @return 空列表
      */
     @Override
-    public List<Drop> drop() {
+    public List<Drop> drop(Random random) {
         return new LinkedList<>();
     }
 }

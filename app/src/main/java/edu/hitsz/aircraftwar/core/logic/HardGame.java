@@ -6,6 +6,8 @@ import edu.hitsz.aircraftwar.core.aircraft.factory.EnemyAircraftFactory;
 import edu.hitsz.aircraftwar.core.aircraft.factory.EnemyAircraftFactoryManager;
 import edu.hitsz.aircraftwar.core.config.GameConfig;
 
+import java.util.Random;
+
 /**
  * 困难难度：20s 起升难度，Boss 血量随召唤次数递增、门槛 +400。
  *
@@ -20,7 +22,12 @@ public class HardGame extends GameLogic {
     private boolean bossWarningShown = false;
 
     public HardGame(String userName, GameEvents events) {
-        super(userName, 3, events);
+        this(userName, events, new Random());
+    }
+
+    /** S5：每日挑战/单测注入固定随机源，生成序列可复现。 */
+    public HardGame(String userName, GameEvents events, Random random) {
+        super(userName, 3, events, random);
         initializeDifficultySettings();
     }
 
@@ -40,20 +47,20 @@ public class HardGame extends GameLogic {
     @Override
     protected void spawnEnemyAircrafts() {
         if (enemyAircrafts.size() < enemyMaxNumber) {
-            int x = (int) (Math.random() * (GameConfig.WINDOW_WIDTH - GameConfig.Sprite.MOB.width));
+            int x = (int) (random.nextDouble() * (GameConfig.WINDOW_WIDTH - GameConfig.Sprite.MOB.width));
             int y = 0;
             EnemyAircraftFactory factory = EnemyAircraftFactoryManager.getFactory("MobEnemy");
-            enemyAircrafts.add(factory.createAircraft(x, y, difficultyLevel));
+            enemyAircrafts.add(factory.createAircraft(x, y, difficultyLevel, random));
         }
 
         eliteEnemySpawnCounter++;
         if (eliteEnemySpawnCounter >= eliteEnemySpawnCycle) {
             eliteEnemySpawnCounter = 0;
             if (enemyAircrafts.size() < eliteEnemyMaxNumber + enemyMaxNumber) {
-                int x = (int) (Math.random() * (GameConfig.WINDOW_WIDTH - GameConfig.Sprite.ELITE.width));
+                int x = (int) (random.nextDouble() * (GameConfig.WINDOW_WIDTH - GameConfig.Sprite.ELITE.width));
                 int y = 0;
                 EnemyAircraftFactory factory = EnemyAircraftFactoryManager.getFactory("EliteEnemy");
-                enemyAircrafts.add(factory.createAircraft(x, y, difficultyLevel));
+                enemyAircrafts.add(factory.createAircraft(x, y, difficultyLevel, random));
             }
         }
 
@@ -61,10 +68,10 @@ public class HardGame extends GameLogic {
         if (elitePlusEnemySpawnCounter >= elitePlusEnemySpawnCycle) {
             elitePlusEnemySpawnCounter = 0;
             if (enemyAircrafts.size() < elitePlusEnemyMaxNumber + eliteEnemyMaxNumber + enemyMaxNumber) {
-                int x = (int) (Math.random() * (GameConfig.WINDOW_WIDTH - GameConfig.Sprite.ELITE_PLUS.width));
+                int x = (int) (random.nextDouble() * (GameConfig.WINDOW_WIDTH - GameConfig.Sprite.ELITE_PLUS.width));
                 int y = 0;
                 EnemyAircraftFactory factory = EnemyAircraftFactoryManager.getFactory("ElitePlusEnemy");
-                enemyAircrafts.add(factory.createAircraft(x, y, difficultyLevel));
+                enemyAircrafts.add(factory.createAircraft(x, y, difficultyLevel, random));
             }
         }
 
@@ -73,10 +80,10 @@ public class HardGame extends GameLogic {
             eliteProEnemySpawnCounter = 0;
             if (enemyAircrafts.size() < eliteProEnemyMaxNumber + elitePlusEnemyMaxNumber
                     + eliteEnemyMaxNumber + enemyMaxNumber) {
-                int x = (int) (Math.random() * (GameConfig.WINDOW_WIDTH - GameConfig.Sprite.ELITE_PRO.width));
+                int x = (int) (random.nextDouble() * (GameConfig.WINDOW_WIDTH - GameConfig.Sprite.ELITE_PRO.width));
                 int y = 0;
                 EnemyAircraftFactory factory = EnemyAircraftFactoryManager.getFactory("EliteProEnemy");
-                enemyAircrafts.add(factory.createAircraft(x, y, difficultyLevel));
+                enemyAircrafts.add(factory.createAircraft(x, y, difficultyLevel, random));
             }
         }
 
@@ -89,7 +96,7 @@ public class HardGame extends GameLogic {
                 }
             }
             if (bossCount < bossMaxNumber && score >= lastBossScore + bossScoreThreshold) {
-                int x = (int) (Math.random() * (GameConfig.WINDOW_WIDTH - GameConfig.Sprite.BOSS.width));
+                int x = (int) (random.nextDouble() * (GameConfig.WINDOW_WIDTH - GameConfig.Sprite.BOSS.width));
                 int y = 0;
                 Boss boss = new Boss(x, y, 3, 0, getBossHp());
                 enemyAircrafts.add(boss);
