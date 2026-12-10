@@ -40,6 +40,8 @@ public class GameOverViewModel extends ViewModel {
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     /** 云榜只传一次；ViewModel 旋转不重建，页面重建也不会重复上传。 */
     private boolean cloudUploaded;
+    /** S5：日榜同样只传一次。 */
+    private boolean dailyUploaded;
 
     public GameOverViewModel(RecordRepository repository, GameRecord record) {
         // 先查旧最佳、再插入：顺序反了会把本局算进“历史最佳”，永远显示新纪录。
@@ -94,5 +96,30 @@ public class GameOverViewModel extends ViewModel {
         // 用户立刻退出结算页时，已排队的入库任务仍允许跑完，不能丢成绩。
         executor.shutdown();
         super.onCleared();
+    }
+
+    /**
+     * S5：把每日挑战成绩异步上传到"该日的全服日榜"。
+     *
+     * <p>与总榜上传相互独立：每日挑战会同时上总榜（既有行为）与日榜。
+     * 失败只记日志——本地已入库，日榜晚一点仍可从每日挑战页看到"我的今日最佳"。
+     */
+    public void uploadDailyIfNeeded(RankingApi api, String day, String name, int score,
+                                    int difficulty) {
+        if (dailyUploaded || day == null || day.isEmpty()) {
+            return;
+        }
+        dailyUploaded = true;
+        api.uploadDaily(day, name, score, difficulty, new RankingApi.ResultCallback<Boolean>() {
+            @Override
+            public void onSuccess(Boolean result) {
+                Log.i(TAG, "日榜上传成功 day=" + day);
+            }
+
+            @Override
+            public void onFailure(String message) {
+                Log.w(TAG, "日榜上传失败 day=" + day + ": " + message);
+            }
+        });
     }
 }

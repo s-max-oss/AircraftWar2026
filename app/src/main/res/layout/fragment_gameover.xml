@@ -58,6 +58,21 @@
                 android:textSize="10sp"
                 android:textStyle="bold" />
 
+            <!-- S5：每日挑战结算标记；普通局保持 GONE。 -->
+            <TextView
+                android:id="@+id/textDailyBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="7dp"
+                android:background="@drawable/bg_arcade_badge"
+                android:gravity="center"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/arcade_ink"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <Space
                 android:layout_width="match_parent"
                 android:layout_height="0dp"

@@ -1,10 +1,12 @@
 package edu.hitsz.aircraftwar.ui.menu;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -13,6 +15,8 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import edu.hitsz.aircraftwar.R;
 import edu.hitsz.aircraftwar.databinding.FragmentMenuBinding;
+import edu.hitsz.aircraftwar.network.NetworkConfig;
+import edu.hitsz.aircraftwar.network.RankingApi;
 import edu.hitsz.aircraftwar.ui.MainActivity;
 import edu.hitsz.aircraftwar.ui.common.ArcadeAccessibility;
 import edu.hitsz.aircraftwar.ui.game.GameFragment;
@@ -28,8 +32,18 @@ import edu.hitsz.aircraftwar.ui.game.GameFragment;
  */
 public class MainMenuFragment extends Fragment {
 
+    /** 与大厅共用一份服务器地址：高级设置里改过 IP，每日挑战探活也跟着变。 */
+    private static final String PREFS = "lobby";
+    private static final String KEY_HOST = "host";
+
     private FragmentMenuBinding binding;
     private int selectedDifficulty = GameFragment.DIFFICULTY_NORMAL;
+    /**
+     * S5：联机对战与每日挑战都依赖服务器（同一个服务端进程同时起 8888 Socket 与 8080 HTTP），
+     * 一次 {@code /health} 探活同时决定两个入口是否可用；断网置灰并说明原因。
+     */
+    private boolean onlineAvailable = true;
+    private boolean onlineCheckInFlight;
 
     @Nullable
     @Override
@@ -50,6 +64,7 @@ public class MainMenuFragment extends Fragment {
         ArcadeAccessibility.asButton(binding.btnRanking);
         ArcadeAccessibility.asButton(binding.btnRecords);
         ArcadeAccessibility.asButton(binding.btnBattle);
+        ArcadeAccessibility.asButton(binding.btnDaily);
 
         // 图标按钮仍控制同一份持久化设置，音频行为不变。
         updateMusicButton();
@@ -66,10 +81,75 @@ public class MainMenuFragment extends Fragment {
                 .navigate(R.id.action_menu_to_ranking));
         binding.btnRecords.setOnClickListener(v -> NavHostFragment.findNavController(this)
                 .navigate(R.id.action_menu_to_record));
-        binding.btnBattle.setOnClickListener(v -> NavHostFragment.findNavController(this)
-                .navigate(R.id.action_menu_to_lobby));
+        binding.btnBattle.setOnClickListener(v -> {
+            if (onlineAvailable) {
+                NavHostFragment.findNavController(this).navigate(R.id.action_menu_to_lobby);
+            } else {
+                Toast.makeText(requireContext(), R.string.menu_battle_online,
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+        binding.btnDaily.setOnClickListener(v -> {
+            if (onlineAvailable) {
+                Bundle args = new Bundle();
+                args.putString(GameFragment.ARG_PLAYER_NAME, currentPlayerName());
+                NavHostFragment.findNavController(this)
+                        .navigate(R.id.action_menu_to_daily, args);
+            } else {
+                // 置灰状态仍可点：点一下告诉玩家"为什么现在不能进"，而不是无响应。
+                Toast.makeText(requireContext(), R.string.daily_unavailable,
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
 
         selectDifficulty(GameFragment.DIFFICULTY_NORMAL);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // 每次回主菜单重新探活：服务端可能刚启动/刚关掉，不能只在启动时判断一次。
+        checkOnlineAvailability();
+    }
+
+    /**
+     * GET {@code /health} 决定两个网络入口是否可用（联机对战 8888 / 每日挑战日榜 8080
+     * 由同一个服务端进程同时提供）。
+     *
+     * <p>异步执行、不阻塞主线程；失败时按钮降透明度 + 底下显示原因，成功自动恢复。
+     * 若 8080 通但 8888 异常（极少见），大厅页自己的连接失败提示仍会兜底。
+     */
+    private void checkOnlineAvailability() {
+        if (binding == null || onlineCheckInFlight) {
+            return;
+        }
+        onlineCheckInFlight = true;
+        String host = requireContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_HOST, NetworkConfig.defaultHost());
+        new RankingApi(NetworkConfig.rankingBaseUrl(host))
+                .ping(new RankingApi.ResultCallback<Boolean>() {
+                    @Override
+                    public void onSuccess(Boolean result) {
+                        onlineCheckInFlight = false;
+                        applyOnlineAvailability(true);
+                    }
+
+                    @Override
+                    public void onFailure(String message) {
+                        onlineCheckInFlight = false;
+                        applyOnlineAvailability(false);
+                    }
+                });
+    }
+
+    private void applyOnlineAvailability(boolean available) {
+        onlineAvailable = available;
+        if (binding == null) {
+            return;
+        }
+        binding.btnBattle.setAlpha(available ? 1f : 0.45f);
+        binding.btnDaily.setAlpha(available ? 1f : 0.45f);
+        binding.textOnlineHint.setVisibility(available ? View.GONE : View.VISIBLE);
     }
 
     private MainActivity activity() {
@@ -114,15 +194,18 @@ public class MainMenuFragment extends Fragment {
     }
 
     private void startGame() {
-        String playerName = binding.inputPlayerName.getText().toString().trim();
-        if (playerName.isEmpty()) {
-            playerName = getString(R.string.menu_default_player);
-        }
+        String playerName = currentPlayerName();
         Bundle args = new Bundle();
         args.putString(GameFragment.ARG_PLAYER_NAME, playerName);
         args.putInt(GameFragment.ARG_DIFFICULTY, selectedDifficulty);
         NavHostFragment.findNavController(this)
                 .navigate(R.id.action_menu_to_game, args);
+    }
+
+    /** 昵称留空时用默认值：三个入口（单机/每日挑战/结算再来一局）口径一致。 */
+    private String currentPlayerName() {
+        String playerName = binding.inputPlayerName.getText().toString().trim();
+        return playerName.isEmpty() ? getString(R.string.menu_default_player) : playerName;
     }
 
     @Override

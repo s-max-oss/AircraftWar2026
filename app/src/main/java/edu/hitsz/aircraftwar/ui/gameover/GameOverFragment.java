@@ -41,6 +41,8 @@ public class GameOverFragment extends Fragment {
     private String playerName;
     private int difficulty;
     private boolean battleMode;
+    /** S5：每日挑战结算时的日榜键；普通局为 null。 */
+    private String dailyDay;
     private OnBackPressedCallback backCallback;
     private GameOverViewModel viewModel;
 
@@ -88,10 +90,16 @@ public class GameOverFragment extends Fragment {
             // 兼容旧导航参数：没有死亡时刻时退化为当前时间，保证 recordTime 可排序。
             recordTime = System.currentTimeMillis();
         }
+        // S5：每日挑战局把日榜键一并落库，日榜页据此显示"我的今日最佳"。
+        boolean daily = args != null && args.getBoolean(GameFragment.GameOverArgs.DAILY, false);
+        dailyDay = daily && args != null ? args.getString(GameFragment.GameOverArgs.DAILY_DAY) : null;
+        if (dailyDay != null && dailyDay.isEmpty()) {
+            dailyDay = null;
+        }
         // 页面只负责把 Bundle 参数拼成纯数据对象；查旧最佳、插入都在 ViewModel 的
         // Executor 里做，主线程不碰数据库（AGENTS §8 线程约定）。
         GameRecord record = new GameRecord(0, playerName, score, kills, gameTimeMs,
-                recordTime, finalLevel, difficulty);
+                recordTime, finalLevel, difficulty, dailyDay);
         RecordRepository repository = ((MainActivity) requireActivity()).records();
         viewModel = new ViewModelProvider(this,
                 new SimpleViewModelFactory(() -> new GameOverViewModel(repository, record)))
@@ -101,6 +109,13 @@ public class GameOverFragment extends Fragment {
                 .getString("host", NetworkConfig.defaultHost());
         viewModel.uploadIfNeeded(new RankingApi(NetworkConfig.rankingBaseUrl(host)),
                 playerName, score, difficulty);
+        if (dailyDay != null) {
+            // S5：每日挑战额外提交到该日的全服日榜；失败只记日志，不影响结算展示。
+            binding.textDailyBadge.setText(getString(R.string.daily_badge, dailyDay));
+            binding.textDailyBadge.setVisibility(View.VISIBLE);
+            viewModel.uploadDailyIfNeeded(new RankingApi(NetworkConfig.rankingBaseUrl(host)),
+                    dailyDay, playerName, score, difficulty);
+        }
         // LiveData 只在该结算页可见时回调；旋转后 ViewModel 还在，不会重复入库。
         viewModel.bestResult().observe(getViewLifecycleOwner(), result -> {
             if (result == null) {
@@ -168,7 +183,14 @@ public class GameOverFragment extends Fragment {
 
         Bundle args = new Bundle();
         args.putString(GameFragment.ARG_PLAYER_NAME, playerName);
-        args.putInt(GameFragment.ARG_DIFFICULTY, difficulty);
+        if (dailyDay != null) {
+            // 每日挑战重开：同一天、同一种子、同一固定难度，成绩继续计入今日日榜。
+            args.putInt(GameFragment.ARG_DIFFICULTY, GameFragment.DIFFICULTY_NORMAL);
+            args.putBoolean(GameFragment.ARG_DAILY, true);
+            args.putString(GameFragment.ARG_DAILY_DAY, dailyDay);
+        } else {
+            args.putInt(GameFragment.ARG_DIFFICULTY, difficulty);
+        }
         navController.navigate(R.id.action_menu_to_game, args);
     }
 

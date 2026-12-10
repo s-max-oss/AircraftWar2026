@@ -28,6 +28,27 @@
         <action
             android:id="@+id/action_menu_to_lobby"
             app:destination="@id/lobbyFragment" />
+        <!-- S5：每日挑战页（日期/种子/今日日榜 + 开始挑战）。 -->
+        <action
+            android:id="@+id/action_menu_to_daily"
+            app:destination="@id/dailyChallengeFragment" />
+    </fragment>
+
+    <!-- S5：每日挑战。固定种子 + 固定普通难度；日榜按北京时间日期切分。 -->
+    <fragment
+        android:id="@+id/dailyChallengeFragment"
+        android:name="edu.hitsz.aircraftwar.ui.daily.DailyChallengeFragment"
+        android:label="@string/daily_title">
+
+        <!-- 昵称从主菜单带过来，开始挑战时原样带进游戏页。 -->
+        <argument
+            android:name="playerName"
+            app:argType="string"
+            app:nullable="true" />
+
+        <action
+            android:id="@+id/action_daily_to_game"
+            app:destination="@id/gameFragment" />
     </fragment>
 
     <!-- S4：联机大厅。连接建立后等服务端 START，再带着 battle=true 进游戏页。 -->
@@ -64,6 +85,15 @@
             app:argType="boolean" />
         <argument
             android:name="playerId"
+            app:argType="string"
+            app:nullable="true" />
+        <!-- S5：每日挑战标记与日榜键；普通局为 false / 空。 -->
+        <argument
+            android:name="daily"
+            android:defaultValue="false"
+            app:argType="boolean" />
+        <argument
+            android:name="dailyDay"
             app:argType="string"
             app:nullable="true" />
 
@@ -132,6 +162,15 @@
             android:name="opponentOffline"
             android:defaultValue="false"
             app:argType="boolean" />
+        <!-- S5：每日挑战结算（上传日榜 + 页面标记）；普通局为 false / 空。 -->
+        <argument
+            android:name="daily"
+            android:defaultValue="false"
+            app:argType="boolean" />
+        <argument
+            android:name="dailyDay"
+            app:argType="string"
+            app:nullable="true" />
     </fragment>
 
     <fragment

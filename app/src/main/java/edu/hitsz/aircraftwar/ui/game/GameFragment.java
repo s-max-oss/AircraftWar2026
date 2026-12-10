@@ -18,6 +18,7 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import edu.hitsz.aircraftwar.R;
 import edu.hitsz.aircraftwar.core.config.GameConfig;
+import edu.hitsz.aircraftwar.core.logic.DailySeed;
 import edu.hitsz.aircraftwar.core.logic.GameEvents;
 import edu.hitsz.aircraftwar.core.logic.GameLogic;
 import edu.hitsz.aircraftwar.core.logic.HardGame;
@@ -54,6 +55,9 @@ public class GameFragment extends Fragment implements GameEvents {
     public static final String ARG_BATTLE = "battle";
     /** S4：自己的连接 ID，结算时用来判断胜负。 */
     public static final String ARG_PLAYER_ID = "playerId";
+    /** S5：每日挑战标记与日榜键（yyyy-MM-dd，北京时间）。 */
+    public static final String ARG_DAILY = "daily";
+    public static final String ARG_DAILY_DAY = "dailyDay";
 
     public static final int DIFFICULTY_SIMPLE = 1;
     public static final int DIFFICULTY_NORMAL = 2;
@@ -82,6 +86,10 @@ public class GameFragment extends Fragment implements GameEvents {
     private BattleClient battleClient;
     private BattleSession battleSession;
 
+    // ===== S5 每日挑战 =====
+    private boolean dailyMode;
+    private String dailyDay;
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
@@ -97,6 +105,16 @@ public class GameFragment extends Fragment implements GameEvents {
         ArcadeAccessibility.asButton(binding.btnResume);
         ArcadeAccessibility.asButton(binding.btnQuit);
 
+        // 先读参数再建游戏：每日挑战要用参数里的种子构造 GameLogic（S5）。
+        Bundle args = getArguments();
+        dailyMode = args != null && args.getBoolean(ARG_DAILY, false);
+        dailyDay = args == null ? null : args.getString(ARG_DAILY_DAY);
+        if (dailyMode && (dailyDay == null || dailyDay.isEmpty())) {
+            // 导航参数缺失时退化为"今天"，避免用 null 拼种子。
+            dailyDay = DailySeed.todayKey();
+        }
+        battleMode = args != null && args.getBoolean(ARG_BATTLE, false);
+
         // 先注入视口再建游戏：逻辑画布"长高"到屏幕比例，战场铺满、不再上下留黑
         applyViewport();
 
@@ -105,6 +123,12 @@ public class GameFragment extends Fragment implements GameEvents {
         gameView.setGame(game);
         binding.gameContainer.addView(gameView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        // 每日挑战在顶部挂一条横幅：玩家一眼知道"这一局是固定种子"。
+        if (dailyMode) {
+            binding.textDailyBanner.setText(getString(R.string.game_daily_banner, dailyDay));
+            binding.textDailyBanner.setVisibility(View.VISIBLE);
+        }
 
         binding.btnPause.setOnClickListener(v -> openPauseMenu());
         binding.btnResume.setOnClickListener(v -> resumeGame());
@@ -124,10 +148,9 @@ public class GameFragment extends Fragment implements GameEvents {
         requireActivity().getOnBackPressedDispatcher()
                 .addCallback(getViewLifecycleOwner(), backCallback);
 
-        // 开局：GameLogic.start() 会回调 onBgmStart()，BGM 从那里起
+        // 开场：GameLogic.start() 会回调 onBgmStart()，BGM 从那里起
         game.start();
 
-        battleMode = getArguments() != null && getArguments().getBoolean(ARG_BATTLE, false);
         if (battleMode) {
             setupBattle();
         }
@@ -205,6 +228,11 @@ public class GameFragment extends Fragment implements GameEvents {
         String playerName = args == null ? null : args.getString(ARG_PLAYER_NAME);
         if (playerName == null || playerName.isEmpty()) {
             playerName = getString(R.string.menu_default_player);
+        }
+        if (dailyMode) {
+            // 每日挑战：固定普通难度 + 当日种子。同一日期、同一难度，敌人出生与掉落序列
+            // 在所有设备上完全一致（DailySeed 纯 Java，单测覆盖）。
+            return new NormalGame(playerName, this, DailySeed.randomFor(dailyDay));
         }
         int difficulty = args == null ? DIFFICULTY_NORMAL : args.getInt(ARG_DIFFICULTY, DIFFICULTY_NORMAL);
         switch (difficulty) {
@@ -407,6 +435,11 @@ public class GameFragment extends Fragment implements GameEvents {
         args.putInt(GameOverArgs.FINAL_LEVEL, game.getDifficultyLevel());
         args.putLong(GameOverArgs.GAME_TIME_MS, game.getGameTime());
         args.putLong(GameOverArgs.RECORD_TIME, System.currentTimeMillis());
+        // S5：把每日挑战标记与日榜键带到结算页，那里负责上传日榜。
+        args.putBoolean(GameOverArgs.DAILY, dailyMode);
+        if (dailyMode) {
+            args.putString(GameOverArgs.DAILY_DAY, dailyDay);
+        }
         if (battleArgs != null) {
             args.putAll(battleArgs);
         }
@@ -441,6 +474,9 @@ public class GameFragment extends Fragment implements GameEvents {
         public static final String OPPONENT_NAME = "opponentName";
         public static final String OPPONENT_SCORE = "opponentScore";
         public static final String OPPONENT_OFFLINE = "opponentOffline";
+        // S5 每日挑战结算
+        public static final String DAILY = ARG_DAILY;
+        public static final String DAILY_DAY = ARG_DAILY_DAY;
 
         private GameOverArgs() {
         }
