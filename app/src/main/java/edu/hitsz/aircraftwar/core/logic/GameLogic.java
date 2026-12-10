@@ -85,6 +85,8 @@ public abstract class GameLogic implements BattleContext {
     protected final String userName;
     protected final GameEvents events;
     protected final PlayerLevelManager levelManager;
+    /** S5 增强：连击统计（相邻击杀 ≤ 2s 算连击），结算页展示。 */
+    protected final ComboCounter comboCounter = new ComboCounter();
 
     /**
      * 本局唯一的随机源（S5）。
@@ -296,6 +298,7 @@ public abstract class GameLogic implements BattleContext {
                             levelManager.addExp(GameConfig.SCORE_MOB);
                         }
                         enemiesKilled++;
+                        comboCounter.onKill(System.currentTimeMillis());
                         // 掉落判定也用本局随机源：每日挑战里"哪架敌机掉什么"才能两端一致。
                         List<Drop> newDrops = enemyAircraft.drop(random);
                         registerDropObservers(newDrops);
@@ -431,16 +434,15 @@ public abstract class GameLogic implements BattleContext {
     }
 
     /**
-     * 计分入口：普通局原值，每日挑战按"战功加成"倍率放大。
+     * 计分入口：普通局按连击倍率放大；每日挑战再叠加"战功加成"。
      *
-     * <p>只放大分数，不放大经验：否则高倍率增益会顺带加快升级节奏，让同一天的排名
-     * 多出一层与玩家水平无关的成长差。
+     * <p>只放大分数，不放大经验：否则高连击/高倍率增益会顺带加快升级节奏，
+     * 让同一天的排名多出一层与玩家水平无关的成长差。
      */
     protected int applyScore(int baseScore) {
-        if (challenge == null) {
-            return baseScore;
-        }
-        return (int) Math.round(baseScore * challenge.scoreFactor());
+        double comboFactor = comboCounter.multiplier();
+        double challengeFactor = challenge == null ? 1.0 : challenge.scoreFactor();
+        return (int) Math.round(baseScore * comboFactor * challengeFactor);
     }
 
     /**
@@ -490,6 +492,11 @@ public abstract class GameLogic implements BattleContext {
 
     public int getEnemiesKilled() {
         return enemiesKilled;
+    }
+
+    /** S5 增强：本局最高连击。 */
+    public int getMaxCombo() {
+        return comboCounter.max();
     }
 
     public long getGameTime() {

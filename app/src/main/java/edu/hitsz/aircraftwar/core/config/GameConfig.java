@@ -183,6 +183,25 @@ public final class GameConfig {
     /** 冰冻道具持续时间（帧）。 */
     public static final int FREEZE_DURATION = 60;
 
+    /**
+     * S5 增强：连击窗口（毫秒）。相邻两次击杀间隔不超过它才算连击。
+     *
+     * <p>2 秒是"连续击落"的宽松口径：普通难度下击杀间隔常在这附近，
+     * 既不会让连击随手可得，也不至于一次连击都凑不出来。
+     */
+    public static final long COMBO_WINDOW_MS = 2000L;
+
+    /**
+     * S5 增强：连击加分——连击数每多 1，本次击杀得分 +5%。
+     *
+     * <p>第 1 杀是 1.0 倍，第 2 杀 1.05，第 3 杀 1.10……与 {@link #COMBO_BONUS_MAX} 配合封顶。
+     * 只放大分数，不放大经验（与每日挑战"战功加成"的取舍一致）。
+     */
+    public static final double COMBO_BONUS_STEP = 0.05;
+
+    /** 连击加分上限（+50%，即 1.5 倍）。 */
+    public static final double COMBO_BONUS_MAX = 0.5;
+
     // ==================== 等级成长（PlayerLevelManager） ====================
 
     /** 第 i 级升到 i+1 所需的累计经验；下标即等级。只读，不要原地修改。 */
