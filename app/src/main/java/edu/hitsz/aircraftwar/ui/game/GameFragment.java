@@ -14,6 +14,8 @@ import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 
@@ -29,6 +31,7 @@ import edu.hitsz.aircraftwar.core.logic.SimpleGame;
 import edu.hitsz.aircraftwar.databinding.FragmentGameBinding;
 import edu.hitsz.aircraftwar.network.BattleClient;
 import edu.hitsz.aircraftwar.platform.audio.GameAudio;
+import edu.hitsz.aircraftwar.platform.render.GameRenderer;
 import edu.hitsz.aircraftwar.platform.render.GameView;
 import edu.hitsz.aircraftwar.ui.MainActivity;
 import edu.hitsz.aircraftwar.ui.common.ArcadeAccessibility;
@@ -137,6 +140,21 @@ public class GameFragment extends Fragment implements GameEvents {
                     dailyDay, today.bannerText()));
             binding.textDailyBanner.setVisibility(View.VISIBLE);
         }
+
+        // S6：战场铺满整屏，HUD 在渲染层里下移；每日挑战横幅排在 HUD 下方，避免盖住血条。
+        final int bannerGap = Math.round(8f * getResources().getDisplayMetrics().density);
+        ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
+            int safeTop = insets.getInsets(WindowInsetsCompat.Type.displayCutout()
+                    | WindowInsetsCompat.Type.systemBars()).top;
+            int hudBottom = Math.round(GameRenderer.HUD_BOTTOM
+                    * getResources().getDisplayMetrics().widthPixels
+                    / (float) GameConfig.WINDOW_WIDTH);
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams)
+                    binding.textDailyBanner.getLayoutParams();
+            lp.topMargin = safeTop + hudBottom + bannerGap;
+            binding.textDailyBanner.setLayoutParams(lp);
+            return insets;
+        });
 
         binding.btnPause.setOnClickListener(v -> openPauseMenu());
         binding.btnResume.setOnClickListener(v -> resumeGame());

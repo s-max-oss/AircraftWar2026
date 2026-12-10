@@ -8,6 +8,7 @@ import android.util.Log;
 import android.view.MotionEvent;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
+import android.view.WindowInsets;
 
 import edu.hitsz.aircraftwar.core.config.GameConfig;
 import edu.hitsz.aircraftwar.core.logic.GameLogic;
@@ -77,6 +78,7 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         int surfaceHeight = Math.round(surfaceWidth * (float) GameConfig.WINDOW_HEIGHT
                 / GameConfig.WINDOW_WIDTH);
         surfaceHolder.setFixedSize(surfaceWidth, surfaceHeight);
+        applyHudInset();
         running = true;
         loopThread = new Thread(this, "game-loop");
         loopThread.start();
@@ -96,6 +98,21 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         updateViewport();
+        applyHudInset();
+    }
+
+    /**
+     * S6：把真机刘海/系统栏高度换算成 512 宽逻辑坐标，交给渲染层下移 HUD。
+     * 视口宽度映射到 512（见 {@link #updateViewport()}），所以换算与 Surface 缓冲尺寸无关。
+     */
+    private void applyHudInset() {
+        WindowInsets insets = getRootWindowInsets();
+        if (insets == null || getWidth() <= 0) {
+            return;
+        }
+        int safeTop = insets.getInsets(WindowInsets.Type.displayCutout()
+                | WindowInsets.Type.systemBars()).top;
+        renderer.setHudTopInset(safeTop * (float) GameConfig.WINDOW_WIDTH / getWidth());
     }
 
     @Override

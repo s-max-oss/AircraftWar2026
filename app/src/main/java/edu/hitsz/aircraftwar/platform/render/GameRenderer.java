@@ -40,6 +40,9 @@ public final class GameRenderer {
     private static final int HUD_BLUE = Color.rgb(112, 183, 255);
     private static final int HUD_RED = Color.rgb(229, 72, 77);
 
+    /** HUD 两块底板的下沿（逻辑坐标），每日挑战横幅按它下移，避免盖住血条。 */
+    public static final float HUD_BOTTOM = 91f;
+
     private final ImageStore images;
 
     private final Paint worldPaint = new Paint();
@@ -64,6 +67,9 @@ public final class GameRenderer {
     private volatile int opponentScore = -1;
     private volatile boolean opponentAlive = true;
 
+    /** S6：刘海安全区下移量（逻辑坐标）；世界层仍从 y=0 铺满，只让 HUD 避让。 */
+    private float hudTopInset;
+
     public GameRenderer(ImageStore images) {
         this.images = images;
         // 离屏位图要放大贴到 Surface（512 → 720），开双线性过滤，边缘不出锯齿
@@ -72,6 +78,14 @@ public final class GameRenderer {
         hudPaint.setColor(Color.WHITE);
         hudPaint.setAntiAlias(true);
         barPaint.setAntiAlias(true);
+    }
+
+    /**
+     * S6：真机刘海高度换算成逻辑坐标后下移 HUD（分数/HP/对手板/Boss 血条）。
+     * 战场背景与实体仍从屏幕顶画起，避免顶部出现一条黑边。
+     */
+    public void setHudTopInset(float logicPx) {
+        hudTopInset = logicPx;
     }
 
     /**
@@ -189,6 +203,10 @@ public final class GameRenderer {
         HeroAircraft hero = game.getHeroAircraft();
         PlayerLevelManager level = game.getLevelManager();
 
+        // S6：HUD 整体下移避开刘海；游戏结束的全屏遮罩不受影响（在 restore 之后画）。
+        canvas.save();
+        canvas.translate(0f, hudTopInset);
+
         // 两块小底板只占顶部，不把游戏画面盖成表单。
         barPaint.setColor(Color.argb(210, 255, 248, 230));
         canvas.drawRoundRect(12, 12, 213, 91, 14, 14, barPaint);
@@ -251,6 +269,8 @@ public final class GameRenderer {
                 break;
             }
         }
+
+        canvas.restore();
 
         if (game.isGameOver()) {
             barPaint.setColor(Color.argb(150, 12, 25, 48));

@@ -1,17 +1,23 @@
 package edu.hitsz.aircraftwar.ui;
 
 import android.os.Bundle;
+import android.view.View;
 
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
 
 import edu.hitsz.aircraftwar.R;
 import edu.hitsz.aircraftwar.data.repository.RecordRepository;
 import edu.hitsz.aircraftwar.network.BattleClient;
 import edu.hitsz.aircraftwar.platform.audio.GameAudio;
 import edu.hitsz.aircraftwar.platform.storage.RecordDaoFactory;
+import edu.hitsz.aircraftwar.ui.common.WindowInsetsSupport;
 
 /**
  * 单 Activity 宿主：三页由 Navigation 换成 Fragment（AGENTS §2 决策 9）。
@@ -36,6 +42,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         applyImmersiveMode();
+        registerSafeAreaCallbacks();
         setContentView(R.layout.activity_main);
         gameAudio = new GameAudio(this);
         // 记录仓库挂在 Activity 上（与音频同一模式）：SQLiteOpenHelper 内部用 applicationContext，
@@ -51,6 +58,25 @@ public class MainActivity extends AppCompatActivity {
         controller.hide(WindowInsetsCompat.Type.systemBars());
         controller.setSystemBarsBehavior(
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+    }
+
+    /**
+     * S6：真机刘海安全区。各页布局里带 {@code insetContent} 标记的容器会吃到
+     * {@link WindowInsetsSupport} 的 padding；背景 ImageView 保持通栏，内容位置不变。
+     * 挂在 Fragment 生命周期上，7 个页面只写一处；对话框等没有标记的视图直接跳过。
+     */
+    private void registerSafeAreaCallbacks() {
+        getSupportFragmentManager().registerFragmentLifecycleCallbacks(
+                new FragmentManager.FragmentLifecycleCallbacks() {
+                    @Override
+                    public void onFragmentViewCreated(@NonNull FragmentManager fm, @NonNull Fragment f,
+                                                      @NonNull View v, @Nullable Bundle savedInstanceState) {
+                        View content = v.findViewById(R.id.insetContent);
+                        if (content != null) {
+                            WindowInsetsSupport.applyToContent(content);
+                        }
+                    }
+                }, true);
     }
 
     /** 全局唯一的音频门面。三个 Fragment 都从这里取，禁止各自 new。 */

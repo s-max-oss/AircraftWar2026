@@ -12,6 +12,9 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
+        <!-- S6：真机刘海区默认被系统留成 130px 黑边；shortEdges 让窗口铺到屏幕顶，
+             真正要避让的内容由各页 insetContent 容器吃 displayCutout inset（MainActivity 统一挂）。 -->
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
     </style>
 
     <style name="Theme.AircraftWar" parent="Base.Theme.AircraftWar" />

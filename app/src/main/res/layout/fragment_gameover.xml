@@ -18,6 +18,7 @@
         android:background="@drawable/bg_arcade_wash" />
 
     <ScrollView
+        android:id="@+id/insetContent"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:fillViewport="true"
