@@ -38,5 +38,27 @@ public interface GameRecordDao {
      */
     int getDailyBestScore(String dailyDay);
 
+    /**
+     * S5：该日是否有任何每日挑战记录。
+     *
+     * <p>用来区分"没打过"和"打了 0 分"——两者最高分都是 0，页面文案不能一样。
+     */
+    boolean hasDailyRecord(String dailyDay);
+
+    /**
+     * S5：所有尚未上传日榜的每日挑战记录（按记录时间升序，最老的先传）。
+     *
+     * <p>断网打完的局先落本地，联网后统一补传；普通局不会被选中。
+     */
+    List<GameRecord> getUnsyncedDailyRecords();
+
+    /**
+     * S5：把某条每日挑战记录标记为已上传。
+     *
+     * <p>用 {@code daily_day + recordTime} 定位而不是自增 id：上传回调可能在入库任务
+     * 完成之前返回，不依赖 id 是否已经回填。
+     */
+    void markDailySynced(String dailyDay, long recordTime);
+
     void clearAllRecords();
 }

@@ -132,6 +132,41 @@ public class SqliteRecordDao implements GameRecordDao {
     }
 
     @Override
+    public boolean hasDailyRecord(String dailyDay) {
+        if (dailyDay == null || dailyDay.isEmpty()) {
+            return false;
+        }
+        SQLiteDatabase db = helper.getReadableDatabase();
+        String sql = "SELECT COUNT(*) FROM " + RecordDbHelper.TABLE
+                + " WHERE " + RecordDbHelper.COL_DAILY_DAY + "=?";
+        try (Cursor cursor = db.rawQuery(sql, new String[]{dailyDay})) {
+            return cursor.moveToFirst() && cursor.getInt(0) > 0;
+        }
+    }
+
+    @Override
+    public List<GameRecord> getUnsyncedDailyRecords() {
+        // 只挑每日挑战记录；普通局 daily_day 为 NULL，不参与日榜补传。
+        return query(RecordDbHelper.COL_DAILY_DAY + " IS NOT NULL AND "
+                        + RecordDbHelper.COL_SYNCED + "=0",
+                null,
+                RecordDbHelper.COL_RECORD_TIME + " ASC");
+    }
+
+    @Override
+    public void markDailySynced(String dailyDay, long recordTime) {
+        if (dailyDay == null || dailyDay.isEmpty()) {
+            return;
+        }
+        SQLiteDatabase db = helper.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(RecordDbHelper.COL_SYNCED, 1);
+        db.update(RecordDbHelper.TABLE, values,
+                RecordDbHelper.COL_DAILY_DAY + "=? AND " + RecordDbHelper.COL_RECORD_TIME + "=?",
+                new String[]{dailyDay, String.valueOf(recordTime)});
+    }
+
+    @Override
     public void clearAllRecords() {
         SQLiteDatabase db = helper.getWritableDatabase();
         db.delete(RecordDbHelper.TABLE, null, null);
@@ -161,7 +196,8 @@ public class SqliteRecordDao implements GameRecordDao {
         values.put(RecordDbHelper.COL_INITIAL_DIFFICULTY, record.getInitialDifficulty());
         // S5：每日挑战写日榜键，普通局写 NULL（getDailyBestScore 用 = 精确匹配，NULL 不参与）。
         values.put(RecordDbHelper.COL_DAILY_DAY, record.getDailyDay());
-        // synced 用建表默认值 0；S4 上传成功后由同步层更新，不在本阶段写。
+        // S5：synced 默认 0（未上传）；补传成功后由 markDailySynced 置 1。
+        values.put(RecordDbHelper.COL_SYNCED, record.getSynced());
         return values;
     }
 
@@ -183,6 +219,7 @@ public class SqliteRecordDao implements GameRecordDao {
         int dailyIndex = cursor.getColumnIndex(RecordDbHelper.COL_DAILY_DAY);
         record.setDailyDay(dailyIndex >= 0 && !cursor.isNull(dailyIndex)
                 ? cursor.getString(dailyIndex) : null);
+        record.setSynced(cursor.getInt(cursor.getColumnIndexOrThrow(RecordDbHelper.COL_SYNCED)));
         return record;
     }
 }

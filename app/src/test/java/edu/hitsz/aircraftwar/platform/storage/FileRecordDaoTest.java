@@ -1,6 +1,7 @@
 package edu.hitsz.aircraftwar.platform.storage;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Rule;
@@ -135,6 +136,43 @@ public class FileRecordDaoTest {
         assertEquals(999, dao.getBestScore(2));
     }
 
+    /** S5：0 分也算打过——"没打过"与"打了 0 分"要能区分。 */
+    @Test
+    public void hasDailyRecordDistinguishesZeroScoreFromNoPlay() {
+        FileRecordDao dao = new FileRecordDao(temporaryFolder.getRoot());
+        assertFalse(dao.hasDailyRecord("2026-12-10"));
+
+        dao.addRecord(dailyRecord("zero", 0, "2026-12-10"));
+
+        assertTrue(dao.hasDailyRecord("2026-12-10"));
+        assertEquals(0, dao.getDailyBestScore("2026-12-10"));
+        assertFalse(dao.hasDailyRecord(null));
+        assertFalse(dao.hasDailyRecord("2026-12-11"));
+    }
+
+    /** S5 断网补传：只挑未同步的每日挑战记录，按记录时间升序；标记后不再返回。 */
+    @Test
+    public void unsyncedDailyRecordsAreQueuedOldestFirstAndMarked() {
+        FileRecordDao dao = new FileRecordDao(temporaryFolder.getRoot());
+        dao.addRecord(dailyRecord("later", 200, "2026-12-10", 3_000L));
+        dao.addRecord(dailyRecord("earlier", 100, "2026-12-09", 1_000L));
+        dao.addRecord(record("normal", 999, 2, 2_000L));
+
+        List<GameRecord> pending = dao.getUnsyncedDailyRecords();
+        assertEquals(2, pending.size());
+        assertEquals("earlier", pending.get(0).getName());
+        assertEquals("later", pending.get(1).getName());
+
+        dao.markDailySynced("2026-12-09", 1_000L);
+        pending = dao.getUnsyncedDailyRecords();
+        assertEquals(1, pending.size());
+        assertEquals("later", pending.get(0).getName());
+
+        // 日期对不上时不能误标另一条
+        dao.markDailySynced("2026-12-11", 3_000L);
+        assertEquals(1, dao.getUnsyncedDailyRecords().size());
+    }
+
     @Test
     public void addRecordsAssignsSequentialIds() {
         FileRecordDao dao = new FileRecordDao(temporaryFolder.getRoot());
@@ -166,7 +204,12 @@ public class FileRecordDaoTest {
     }
 
     private static GameRecord dailyRecord(String name, int score, String dailyDay) {
-        return new GameRecord(0, name, score, 3, 60_000L, 1_000L,
+        return dailyRecord(name, score, dailyDay, 1_000L);
+    }
+
+    private static GameRecord dailyRecord(String name, int score, String dailyDay,
+                                          long recordTime) {
+        return new GameRecord(0, name, score, 3, 60_000L, recordTime,
                 DailySeed.CHALLENGE_DIFFICULTY, DailySeed.CHALLENGE_DIFFICULTY, dailyDay);
     }
 

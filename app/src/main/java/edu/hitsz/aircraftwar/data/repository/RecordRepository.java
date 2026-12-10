@@ -55,6 +55,21 @@ public class RecordRepository {
         return dao.getDailyBestScore(dailyDay);
     }
 
+    /** S5：该日是否打过每日挑战；用来区分"没打过"和"打了 0 分"。 */
+    public boolean hasDailyRecord(String dailyDay) {
+        return dao.hasDailyRecord(dailyDay);
+    }
+
+    /** S5：断网打完、尚未上传日榜的记录（最老的先传）。 */
+    public List<GameRecord> unsyncedDailyRecords() {
+        return dao.getUnsyncedDailyRecords();
+    }
+
+    /** S5：补传成功后标记该记录已同步。 */
+    public void markDailySynced(String dailyDay, long recordTime) {
+        dao.markDailySynced(dailyDay, recordTime);
+    }
+
     public void remove(int id) {
         dao.removeRecord(id);
     }

@@ -28,6 +28,12 @@ public class GameRecord implements java.io.Serializable {
      * 服务端日榜是"全服"的，本地这份是"我"的。
      */
     private String dailyDay;
+    /**
+     * S5：日榜同步标记。0 = 本地已存、尚未上传日榜；1 = 已上传。
+     *
+     * <p>普通局恒为 0，不参与同步（同步查询只挑 {@code dailyDay} 非空且 synced=0 的记录）。
+     */
+    private int synced;
 
     public GameRecord() {
     }
@@ -129,6 +135,14 @@ public class GameRecord implements java.io.Serializable {
         return dailyDay != null && !dailyDay.isEmpty();
     }
 
+    public int getSynced() {
+        return synced;
+    }
+
+    public void setSynced(int synced) {
+        this.synced = synced;
+    }
+
     @Override
     public String toString() {
         return "GameRecord{" +
@@ -141,6 +155,7 @@ public class GameRecord implements java.io.Serializable {
                 ", difficulty=" + difficulty +
                 ", initialDifficulty=" + initialDifficulty +
                 ", dailyDay='" + dailyDay + '\'' +
+                ", synced=" + synced +
                 '}';
     }
 }

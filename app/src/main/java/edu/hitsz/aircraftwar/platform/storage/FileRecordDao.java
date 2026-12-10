@@ -130,6 +130,44 @@ public class FileRecordDao implements GameRecordDao {
     }
 
     @Override
+    public synchronized boolean hasDailyRecord(String dailyDay) {
+        if (dailyDay == null || dailyDay.isEmpty()) {
+            return false;
+        }
+        for (GameRecord record : records()) {
+            if (dailyDay.equals(record.getDailyDay())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public synchronized List<GameRecord> getUnsyncedDailyRecords() {
+        List<GameRecord> pending = new ArrayList<>();
+        for (GameRecord record : records()) {
+            if (record.isDailyChallenge() && record.getSynced() == 0) {
+                pending.add(record);
+            }
+        }
+        pending.sort(Comparator.comparingLong(GameRecord::getRecordTime));
+        return pending;
+    }
+
+    @Override
+    public synchronized void markDailySynced(String dailyDay, long recordTime) {
+        if (dailyDay == null || dailyDay.isEmpty()) {
+            return;
+        }
+        for (GameRecord record : records()) {
+            if (dailyDay.equals(record.getDailyDay()) && record.getRecordTime() == recordTime) {
+                record.setSynced(1);
+            }
+        }
+        save(records());
+    }
+
+    @Override
     public synchronized void clearAllRecords() {
         records().clear();
         save(records());
