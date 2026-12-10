@@ -18,6 +18,16 @@ import static org.junit.Assert.assertTrue;
 public class BattleMessageParserTest {
 
     @Test
+    public void parseStartSeed() {
+        JsonObject message = JsonCodec.parse(
+                "{\"type\":\"START\",\"difficulty\":3,\"seed\":5498518752669403642}");
+        assertEquals(5498518752669403642L, BattleMessageParser.startSeed(message));
+
+        // 旧服务端不带 seed：回退 0，客户端自行随机。
+        assertEquals(0L, BattleMessageParser.startSeed(new JsonObject()));
+    }
+
+    @Test
     public void parseOpponent() {
         JsonObject message = new JsonObject();
         message.addProperty(BattleProtocol.FIELD_PLAYER_ID, "p2");

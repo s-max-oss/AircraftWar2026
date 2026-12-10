@@ -22,8 +22,16 @@ public final class BattleMessageParser {
     private BattleMessageParser() {
     }
 
-    public static OpponentState opponent(JsonObject message) {
-        return new OpponentState(
+    /**
+     * START 里的对局种子（S5 增强）。
+     *
+     * <p>旧服务端不带该字段时返回 0，调用方据此回退"各自随机"，保证协议向后兼容。
+     */
+    public static long startSeed(JsonObject message) {
+        return longValue(message, BattleProtocol.FIELD_SEED);
+    }
+
+    public static OpponentState opponent(JsonObject message) {        return new OpponentState(
                 string(message, BattleProtocol.FIELD_PLAYER_ID),
                 string(message, BattleProtocol.FIELD_NAME),
                 integer(message, BattleProtocol.FIELD_SCORE),

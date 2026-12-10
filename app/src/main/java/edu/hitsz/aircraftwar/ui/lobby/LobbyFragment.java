@@ -266,7 +266,7 @@ public class LobbyFragment extends Fragment implements BattleClient.Listener {
     }
 
     @Override
-    public void onStart(int difficulty) {
+    public void onStart(int difficulty, long seed) {
         if (navigating || binding == null || !isAdded()) {
             return;
         }
@@ -275,6 +275,8 @@ public class LobbyFragment extends Fragment implements BattleClient.Listener {
         args.putString(GameFragment.ARG_PLAYER_NAME, nameOrDefault());
         args.putInt(GameFragment.ARG_DIFFICULTY, difficulty);
         args.putBoolean(GameFragment.ARG_BATTLE, true);
+        // 同一种子：双方拿到同一个 Random 序列，打的是同一关（旧服务端不带 seed 时为 0）。
+        args.putLong(GameFragment.ARG_BATTLE_SEED, seed);
         args.putString(GameFragment.ARG_PLAYER_ID, client == null ? playerId : client.playerId());
         if (client != null) {
             // 之后的对局事件交给游戏页；Socket 保持不关。

@@ -87,6 +87,11 @@
             android:name="playerId"
             app:argType="string"
             app:nullable="true" />
+        <!-- S5 增强：联机对局种子（long 默认值必须带 L）；0 表示旧服务端未下发。 -->
+        <argument
+            android:name="battleSeed"
+            android:defaultValue="0L"
+            app:argType="long" />
         <!-- S5：每日挑战标记与日榜键；普通局为 false / 空。 -->
         <argument
             android:name="daily"
@@ -141,6 +146,11 @@
             android:name="recordTime"
             android:defaultValue="0L"
             app:argType="long" />
+        <!-- S5 增强：最高连击。 -->
+        <argument
+            android:name="maxCombo"
+            android:defaultValue="0"
+            app:argType="integer" />
         <!-- S4：联机结算数据；单机时为 false / 空，页面不显示对战卡片。 -->
         <argument
             android:name="battle"

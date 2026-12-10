@@ -37,6 +37,8 @@ public final class BattleProtocol {
     public static final String FIELD_NAME = "name";
     public static final String FIELD_ROOM_ID = "roomId";
     public static final String FIELD_DIFFICULTY = "difficulty";
+    /** S5 增强：START 下发的对局种子，双方用同一个 Random 序列。 */
+    public static final String FIELD_SEED = "seed";
     public static final String FIELD_SCORE = "score";
     public static final String FIELD_HP = "hp";
     public static final String FIELD_KILLS = "kills";

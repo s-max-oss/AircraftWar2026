@@ -287,7 +287,8 @@ public final class BattleClient {
             case BattleProtocol.START: {
                 int difficulty = message.has(BattleProtocol.FIELD_DIFFICULTY)
                         ? message.get(BattleProtocol.FIELD_DIFFICULTY).getAsInt() : 2;
-                stateMachine.onStart(difficulty);
+                long seed = BattleMessageParser.startSeed(message);
+                stateMachine.onStart(difficulty, seed);
                 break;
             }
             case BattleProtocol.OPPONENT:
@@ -350,11 +351,11 @@ public final class BattleClient {
         }
 
         @Override
-        public void onStart(int difficulty) {
+        public void onStart(int difficulty, long seed) {
             mainHandler.post(() -> {
                 Listener current = listener;
                 if (current != null) {
-                    current.onStart(difficulty);
+                    current.onStart(difficulty, seed);
                 }
             });
         }

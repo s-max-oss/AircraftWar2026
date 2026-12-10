@@ -23,10 +23,11 @@ public class BattleStateMachineTest {
 
         machine.onConnecting();
         machine.onConnected();
-        machine.onStart(2);
+        machine.onStart(2, 42L);
         machine.onBattleOver(result("p1", "p2"));
 
         assertEquals(BattlePhase.OVER, machine.phase());
+        assertEquals(42L, recorder.startSeed);
         assertEquals(Arrays.asList(
                 BattlePhase.CONNECTING, BattlePhase.WAITING,
                 BattlePhase.RUNNING, BattlePhase.OVER), recorder.phases);
@@ -96,7 +97,7 @@ public class BattleStateMachineTest {
         machine.onSelfDead();
         machine.onBattleOver(result("p2", "p1"));
 
-        machine.onStart(3);
+        machine.onStart(3, 7L);
 
         assertEquals(BattlePhase.RUNNING, machine.phase());
         assertFalse(machine.isSelfDead());
@@ -129,7 +130,7 @@ public class BattleStateMachineTest {
         BattleStateMachine machine = new BattleStateMachine(recorder);
         machine.onConnecting();
         machine.onConnected();
-        machine.onStart(2);
+        machine.onStart(2, 42L);
         return machine;
     }
 
@@ -150,6 +151,7 @@ public class BattleStateMachineTest {
         int peerDeads;
         int opponentStates;
         String lastErrorCode;
+        long startSeed;
 
         @Override
         public void onPhaseChanged(BattlePhase phase) {
@@ -157,7 +159,8 @@ public class BattleStateMachineTest {
         }
 
         @Override
-        public void onStart(int difficulty) {
+        public void onStart(int difficulty, long seed) {
+            startSeed = seed;
         }
 
         @Override

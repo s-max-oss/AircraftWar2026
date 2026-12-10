@@ -104,8 +104,8 @@ public final class BattleSession implements BattleClient.Listener {
     // ==================== BattleClient.Listener ====================
 
     @Override
-    public void onStart(int difficulty) {
-        // 大厅已带着同一难度进页面。
+    public void onStart(int difficulty, long seed) {
+        // 大厅已带着同一难度与 seed 进页面；这里的 START 不会在游戏页再收到。
     }
 
     @Override

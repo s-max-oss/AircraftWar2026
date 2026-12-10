@@ -15,7 +15,7 @@ public final class BattleStateMachine {
     public interface Listener {
         void onPhaseChanged(BattlePhase phase);
 
-        void onStart(int difficulty);
+        void onStart(int difficulty, long seed);
 
         void onOpponentState(OpponentState state);
 
@@ -66,11 +66,16 @@ public final class BattleStateMachine {
 
     // ==================== 对局 ====================
 
-    public void onStart(int difficulty) {
+    /**
+     * 开局：服务端在 START 里带同一个 seed，双方据此生成同一关的敌机序列。
+     *
+     * @param seed 对局种子；0 表示旧服务端没下发，客户端自行随机
+     */
+    public void onStart(int difficulty, long seed) {
         selfDead = false;
         opponentDead = false;
         moveTo(BattlePhase.RUNNING);
-        listener.onStart(difficulty);
+        listener.onStart(difficulty, seed);
     }
 
     public void onOpponentState(OpponentState state) {

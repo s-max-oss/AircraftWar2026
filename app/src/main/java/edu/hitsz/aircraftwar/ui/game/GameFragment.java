@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -33,6 +34,8 @@ import edu.hitsz.aircraftwar.ui.MainActivity;
 import edu.hitsz.aircraftwar.ui.common.ArcadeAccessibility;
 import edu.hitsz.aircraftwar.ui.common.DifficultyLabels;
 
+import java.util.Random;
+
 /**
  * 游戏页：把 S1 的 {@code MainActivity} 内容（SurfaceView 组装 + 逻辑实例）搬成一个 Fragment。
  *
@@ -59,6 +62,8 @@ public class GameFragment extends Fragment implements GameEvents {
     /** S5：每日挑战标记与日榜键（yyyy-MM-dd，北京时间）。 */
     public static final String ARG_DAILY = "daily";
     public static final String ARG_DAILY_DAY = "dailyDay";
+    /** S5 增强：联机对局种子；双方同一个 seed = 同一关。0 表示旧服务端未下发。 */
+    public static final String ARG_BATTLE_SEED = "battleSeed";
 
     public static final int DIFFICULTY_SIMPLE = 1;
     public static final int DIFFICULTY_NORMAL = 2;
@@ -239,6 +244,20 @@ public class GameFragment extends Fragment implements GameEvents {
                     DailyChallenge.of(dailyDay));
         }
         int difficulty = args == null ? DIFFICULTY_NORMAL : args.getInt(ARG_DIFFICULTY, DIFFICULTY_NORMAL);
+        if (battleMode) {
+            // 联机同种子：服务端 START 下发同一个 seed，两端生成同一关的敌机/掉落序列。
+            long battleSeed = args == null ? 0L : args.getLong(ARG_BATTLE_SEED, 0L);
+            Random random = battleSeed != 0L ? new Random(battleSeed) : new Random();
+            Log.i("AircraftWar", "battle seed=" + battleSeed + " difficulty=" + difficulty);
+            switch (difficulty) {
+                case DIFFICULTY_SIMPLE:
+                    return new SimpleGame(playerName, this, random);
+                case DIFFICULTY_HARD:
+                    return new HardGame(playerName, this, random);
+                default:
+                    return new NormalGame(playerName, this, random);
+            }
+        }
         switch (difficulty) {
             case DIFFICULTY_SIMPLE:
                 return new SimpleGame(playerName, this);
@@ -439,6 +458,8 @@ public class GameFragment extends Fragment implements GameEvents {
         args.putInt(GameOverArgs.FINAL_LEVEL, game.getDifficultyLevel());
         args.putLong(GameOverArgs.GAME_TIME_MS, game.getGameTime());
         args.putLong(GameOverArgs.RECORD_TIME, System.currentTimeMillis());
+        // S5 增强：本局最高连击（相邻击杀 ≤ 2s）。
+        args.putInt(GameOverArgs.MAX_COMBO, game.getMaxCombo());
         // S5：把每日挑战标记与日榜键带到结算页，那里负责上传日榜。
         args.putBoolean(GameOverArgs.DAILY, dailyMode);
         if (dailyMode) {
@@ -470,6 +491,8 @@ public class GameFragment extends Fragment implements GameEvents {
         public static final String FINAL_LEVEL = "finalLevel";
         public static final String GAME_TIME_MS = "gameTimeMs";
         public static final String RECORD_TIME = "recordTime";
+        /** S5 增强：本局最高连击。 */
+        public static final String MAX_COMBO = "maxCombo";
         public static final String PLAYER_NAME = ARG_PLAYER_NAME;
         public static final String DIFFICULTY = ARG_DIFFICULTY;
         // S4 联机结算
