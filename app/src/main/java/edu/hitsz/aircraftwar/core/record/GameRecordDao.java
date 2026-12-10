@@ -31,5 +31,12 @@ public interface GameRecordDao {
     /** 某开局档位的历史最高分；没有记录时返回 0。 */
     int getBestScore(int initialDifficulty);
 
+    /**
+     * S5：某个日榜键（{@code yyyy-MM-dd}）的每日挑战历史最高分；没有记录时返回 0。
+     *
+     * <p>只按 {@code dailyDay} 精确匹配：普通局该列为空，不会混进日榜。
+     */
+    int getDailyBestScore(String dailyDay);
+
     void clearAllRecords();
 }

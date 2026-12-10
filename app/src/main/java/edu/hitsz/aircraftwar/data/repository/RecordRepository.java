@@ -50,6 +50,11 @@ public class RecordRepository {
         return dao.getBestScore(initialDifficulty);
     }
 
+    /** S5：某个日榜键（北京时间 {@code yyyy-MM-dd}）的"我的今日最佳"。 */
+    public int dailyBestScore(String dailyDay) {
+        return dao.getDailyBestScore(dailyDay);
+    }
+
     public void remove(int id) {
         dao.removeRecord(id);
     }

@@ -27,7 +27,13 @@ public class RecordDbHelper extends SQLiteOpenHelper {
     private static final String TAG = "RecordDbHelper";
 
     public static final String DB_NAME = "aircraftwar.db";
-    public static final int DB_VERSION = 1;
+    /**
+     * v2（S5）：新增 {@code daily_day} 列，每日挑战记录按日归档。
+     *
+     * <p>升级走 {@link #onUpgrade} 的 ALTER，不删表重建——删表会清空玩家从 S3 攒下的记录
+     * （对比老师 SQLiteDemo 的 onUpgrade 空实现，以及课件 p15 的"删表重建"写法）。
+     */
+    public static final int DB_VERSION = 2;
 
     public static final String TABLE = "game_record";
     public static final String COL_ID = "_id";
@@ -40,6 +46,8 @@ public class RecordDbHelper extends SQLiteOpenHelper {
     public static final String COL_INITIAL_DIFFICULTY = "initialDifficulty";
     /** S4 云榜上传标记；本阶段恒为 0，建表时就留着，避免以后再加列。 */
     public static final String COL_SYNCED = "synced";
+    /** S5 每日挑战日榜键 {@code yyyy-MM-dd}；普通局为 NULL。 */
+    public static final String COL_DAILY_DAY = "daily_day";
 
     private static final String CREATE_TABLE =
             "CREATE TABLE IF NOT EXISTS " + TABLE + " ("
@@ -51,12 +59,18 @@ public class RecordDbHelper extends SQLiteOpenHelper {
                     + COL_RECORD_TIME + " INTEGER NOT NULL,"
                     + COL_DIFFICULTY + " INTEGER NOT NULL,"
                     + COL_INITIAL_DIFFICULTY + " INTEGER NOT NULL,"
-                    + COL_SYNCED + " INTEGER NOT NULL DEFAULT 0"
+                    + COL_SYNCED + " INTEGER NOT NULL DEFAULT 0,"
+                    + COL_DAILY_DAY + " TEXT"
                     + ");";
 
     private static final String CREATE_RANKING_INDEX =
             "CREATE INDEX IF NOT EXISTS idx_record_difficulty_score ON " + TABLE
                     + "(" + COL_INITIAL_DIFFICULTY + ", " + COL_SCORE + " DESC);";
+
+    /** 日榜页"我的今日最佳"按日查 MAX(score)，走这个索引。 */
+    private static final String CREATE_DAILY_INDEX =
+            "CREATE INDEX IF NOT EXISTS idx_record_daily_day ON " + TABLE
+                    + "(" + COL_DAILY_DAY + ", " + COL_SCORE + " DESC);";
 
     private static volatile RecordDbHelper instance;
 
@@ -86,15 +100,23 @@ public class RecordDbHelper extends SQLiteOpenHelper {
         // 不依赖 SQLite 的动态类型，列名与 GameRecord 字段一一对应，便于答辩时对着讲。
         db.execSQL(CREATE_TABLE);
         db.execSQL(CREATE_RANKING_INDEX);
+        db.execSQL(CREATE_DAILY_INDEX);
         Log.i(TAG, "onCreate: " + DB_NAME + " v" + DB_VERSION);
     }
 
     /**
-     * 升级钩子。当前只有 v1，不写 DROP：{@code 实验4.pdf} p15 的示例用“删表重建”，
-     * 那会把玩家记录清空；真实升级应按 oldVersion 逐版 ALTER/迁移，失败可回滚。
+     * 升级钩子：按 oldVersion 逐版 ALTER，不 DROP 已有表。
+     *
+     * <p>v1 → v2：S5 每日挑战要按日统计"我的今日最佳"，补 {@code daily_day} 列。
+     * 旧记录的该列为 NULL（普通局），历史成绩原样保留；这条路径在已有 999 条记录的
+     * AVD 上实测过（见 {@code docs/07-实验六说明.md}）。
      */
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        Log.w(TAG, "onUpgrade " + oldVersion + " -> " + newVersion + "：暂无迁移脚本");
+        Log.w(TAG, "onUpgrade " + oldVersion + " -> " + newVersion);
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE " + TABLE + " ADD COLUMN " + COL_DAILY_DAY + " TEXT");
+            db.execSQL(CREATE_DAILY_INDEX);
+        }
     }
 }

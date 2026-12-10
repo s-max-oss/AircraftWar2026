@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import edu.hitsz.aircraftwar.core.logic.DailySeed;
 import edu.hitsz.aircraftwar.core.record.GameRecord;
 
 /**
@@ -118,6 +119,22 @@ public class FileRecordDaoTest {
         assertEquals(0, dao.getBestScore(1));
     }
 
+    /** S5：日榜键精确匹配——普通局（dailyDay 为空）不能混进"今日最佳"。 */
+    @Test
+    public void dailyBestScoreOnlyCountsMatchingDay() {
+        FileRecordDao dao = new FileRecordDao(temporaryFolder.getRoot());
+        dao.addRecord(dailyRecord("today-low", 100, "2026-12-10"));
+        dao.addRecord(dailyRecord("today-high", 260, "2026-12-10"));
+        dao.addRecord(dailyRecord("yesterday", 900, "2026-12-09"));
+        dao.addRecord(record("normal", 999, 2, 1_000L));
+
+        assertEquals(260, dao.getDailyBestScore("2026-12-10"));
+        assertEquals(900, dao.getDailyBestScore("2026-12-09"));
+        assertEquals(0, dao.getDailyBestScore("2026-12-11"));
+        assertEquals(0, dao.getDailyBestScore(null));
+        assertEquals(999, dao.getBestScore(2));
+    }
+
     @Test
     public void addRecordsAssignsSequentialIds() {
         FileRecordDao dao = new FileRecordDao(temporaryFolder.getRoot());
@@ -146,6 +163,11 @@ public class FileRecordDaoTest {
     private static GameRecord record(String name, int score, int initialDifficulty, long recordTime) {
         return new GameRecord(0, name, score, 3, 60_000L, recordTime,
                 initialDifficulty, initialDifficulty);
+    }
+
+    private static GameRecord dailyRecord(String name, int score, String dailyDay) {
+        return new GameRecord(0, name, score, 3, 60_000L, 1_000L,
+                DailySeed.CHALLENGE_DIFFICULTY, DailySeed.CHALLENGE_DIFFICULTY, dailyDay);
     }
 
     private static List<String> names(List<GameRecord> records) {

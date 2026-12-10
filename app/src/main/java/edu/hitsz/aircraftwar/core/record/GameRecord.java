@@ -21,12 +21,25 @@ public class GameRecord implements java.io.Serializable {
     private int difficulty;
     /** 开局档位 1/2/3（主菜单选择），排行榜按它筛选。 */
     private int initialDifficulty;
+    /**
+     * S5：每日挑战的日榜键（{@code yyyy-MM-dd}，北京时间）；普通局为 {@code null}。
+     *
+     * <p>为什么落库而不是只放内存：日榜页要显示"我的今日最佳"，并要求换设备/重启后仍在；
+     * 服务端日榜是"全服"的，本地这份是"我"的。
+     */
+    private String dailyDay;
 
     public GameRecord() {
     }
 
     public GameRecord(int id, String name, int score, int enemiesKilled, long gameTime,
                       long recordTime, int difficulty, int initialDifficulty) {
+        this(id, name, score, enemiesKilled, gameTime, recordTime, difficulty,
+                initialDifficulty, null);
+    }
+
+    public GameRecord(int id, String name, int score, int enemiesKilled, long gameTime,
+                      long recordTime, int difficulty, int initialDifficulty, String dailyDay) {
         this.id = id;
         this.name = name;
         this.score = score;
@@ -35,6 +48,7 @@ public class GameRecord implements java.io.Serializable {
         this.recordTime = recordTime;
         this.difficulty = difficulty;
         this.initialDifficulty = initialDifficulty;
+        this.dailyDay = dailyDay;
     }
 
     public int getId() {
@@ -101,6 +115,20 @@ public class GameRecord implements java.io.Serializable {
         this.initialDifficulty = initialDifficulty;
     }
 
+    /** 每日挑战日榜键；普通局返回 {@code null}。 */
+    public String getDailyDay() {
+        return dailyDay;
+    }
+
+    public void setDailyDay(String dailyDay) {
+        this.dailyDay = dailyDay;
+    }
+
+    /** 是否每日挑战记录（日榜页与记录页用它区分）。 */
+    public boolean isDailyChallenge() {
+        return dailyDay != null && !dailyDay.isEmpty();
+    }
+
     @Override
     public String toString() {
         return "GameRecord{" +
@@ -112,6 +140,7 @@ public class GameRecord implements java.io.Serializable {
                 ", recordTime=" + recordTime +
                 ", difficulty=" + difficulty +
                 ", initialDifficulty=" + initialDifficulty +
+                ", dailyDay='" + dailyDay + '\'' +
                 '}';
     }
 }

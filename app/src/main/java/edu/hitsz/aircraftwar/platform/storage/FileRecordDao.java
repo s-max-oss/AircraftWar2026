@@ -116,6 +116,20 @@ public class FileRecordDao implements GameRecordDao {
     }
 
     @Override
+    public synchronized int getDailyBestScore(String dailyDay) {
+        if (dailyDay == null || dailyDay.isEmpty()) {
+            return 0;
+        }
+        int best = 0;
+        for (GameRecord record : records()) {
+            if (dailyDay.equals(record.getDailyDay())) {
+                best = Math.max(best, record.getScore());
+            }
+        }
+        return best;
+    }
+
+    @Override
     public synchronized void clearAllRecords() {
         records().clear();
         save(records());

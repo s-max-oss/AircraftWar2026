@@ -106,10 +106,24 @@ public class SqliteRecordDao implements GameRecordDao {
     @Override
     public int getBestScore(int initialDifficulty) {
         // 用 SQL 的 MAX 聚合，不把整表读进内存再取最大值（对比文件实现的循环）。
+        return queryBestScore(RecordDbHelper.COL_INITIAL_DIFFICULTY,
+                String.valueOf(initialDifficulty));
+    }
+
+    @Override
+    public int getDailyBestScore(String dailyDay) {
+        if (dailyDay == null || dailyDay.isEmpty()) {
+            return 0;
+        }
+        // 日榜键精确匹配；普通局 daily_day 为 NULL，不会被算进来。
+        return queryBestScore(RecordDbHelper.COL_DAILY_DAY, dailyDay);
+    }
+
+    private int queryBestScore(String column, String value) {
         SQLiteDatabase db = helper.getReadableDatabase();
         String sql = "SELECT MAX(" + RecordDbHelper.COL_SCORE + ") FROM " + RecordDbHelper.TABLE
-                + " WHERE " + RecordDbHelper.COL_INITIAL_DIFFICULTY + "=?";
-        try (Cursor cursor = db.rawQuery(sql, new String[]{String.valueOf(initialDifficulty)})) {
+                + " WHERE " + column + "=?";
+        try (Cursor cursor = db.rawQuery(sql, new String[]{value})) {
             if (cursor.moveToFirst() && !cursor.isNull(0)) {
                 return cursor.getInt(0);
             }
@@ -145,6 +159,8 @@ public class SqliteRecordDao implements GameRecordDao {
         values.put(RecordDbHelper.COL_RECORD_TIME, record.getRecordTime());
         values.put(RecordDbHelper.COL_DIFFICULTY, record.getDifficulty());
         values.put(RecordDbHelper.COL_INITIAL_DIFFICULTY, record.getInitialDifficulty());
+        // S5：每日挑战写日榜键，普通局写 NULL（getDailyBestScore 用 = 精确匹配，NULL 不参与）。
+        values.put(RecordDbHelper.COL_DAILY_DAY, record.getDailyDay());
         // synced 用建表默认值 0；S4 上传成功后由同步层更新，不在本阶段写。
         return values;
     }
@@ -164,6 +180,9 @@ public class SqliteRecordDao implements GameRecordDao {
                 cursor.getColumnIndexOrThrow(RecordDbHelper.COL_DIFFICULTY)));
         record.setInitialDifficulty(cursor.getInt(
                 cursor.getColumnIndexOrThrow(RecordDbHelper.COL_INITIAL_DIFFICULTY)));
+        int dailyIndex = cursor.getColumnIndex(RecordDbHelper.COL_DAILY_DAY);
+        record.setDailyDay(dailyIndex >= 0 && !cursor.isNull(dailyIndex)
+                ? cursor.getString(dailyIndex) : null);
         return record;
     }
 }
