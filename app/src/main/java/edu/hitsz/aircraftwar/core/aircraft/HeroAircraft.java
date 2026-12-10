@@ -116,6 +116,21 @@ public class HeroAircraft extends AbstractAircraft {
         reset();
     }
 
+    /**
+     * S5 每日挑战：应用当天的英雄机修正（生命上限 / 火力）。
+     *
+     * <p>必须在 {@link #resetForNewGame()} 之后调用，否则 reset 会把数值还原成基准值。
+     * 火力修正同时更新 {@code originalPower}：这样火力道具过期回退时，回到的是今日修正后的
+     * 火力，而不是未修正的基准火力。
+     */
+    public void applyChallengeTuning(double hpFactor, double powerFactor) {
+        maxHp = Math.max(1, (int) Math.round(maxHp * hpFactor));
+        hp = maxHp;
+        power = Math.max(1, (int) Math.round(power * powerFactor));
+        originalPower = power;
+        this.shootStrategy = new ScatterShootStrategy(shootNum, power, direction);
+    }
+
     public void increasePower(int increase) {
         // 记录原始值（如果还没有记录）
         if (powerUpTime == 0) {

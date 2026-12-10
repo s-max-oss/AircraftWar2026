@@ -31,6 +31,14 @@ public class NormalGame extends GameLogic {
         initializeDifficultySettings();
     }
 
+    /** S5 每日挑战：固定种子 + 今日修正；难度固定普通（修正只在每日挑战注入）。 */
+    public NormalGame(String userName, GameEvents events, Random random, DailyChallenge challenge) {
+        super(userName, 2, events, random, challenge);
+        initializeDifficultySettings();
+        // 生成周期在难度参数初始化之后才能乘倍率（子类构造器晚于 super）。
+        applySpawnCycleModifier();
+    }
+
     private void initializeDifficultySettings() {
         baseEnemyPower = 50;
         enemyMaxNumber = 12;
@@ -48,7 +56,9 @@ public class NormalGame extends GameLogic {
             int x = (int) (random.nextDouble() * (GameConfig.WINDOW_WIDTH - GameConfig.Sprite.MOB.width));
             int y = 0;
             EnemyAircraftFactory factory = EnemyAircraftFactoryManager.getFactory("MobEnemy");
-            enemyAircrafts.add(factory.createAircraft(x, y, difficultyLevel, random));
+            AbstractAircraft enemy = factory.createAircraft(x, y, difficultyLevel, random);
+            tuneSpawnedEnemy(enemy);
+            enemyAircrafts.add(enemy);
         }
 
         eliteEnemySpawnCounter++;
@@ -58,7 +68,9 @@ public class NormalGame extends GameLogic {
                 int x = (int) (random.nextDouble() * (GameConfig.WINDOW_WIDTH - GameConfig.Sprite.ELITE.width));
                 int y = 0;
                 EnemyAircraftFactory factory = EnemyAircraftFactoryManager.getFactory("EliteEnemy");
-                enemyAircrafts.add(factory.createAircraft(x, y, difficultyLevel, random));
+                AbstractAircraft enemy = factory.createAircraft(x, y, difficultyLevel, random);
+                tuneSpawnedEnemy(enemy);
+                enemyAircrafts.add(enemy);
             }
         }
 
@@ -69,7 +81,9 @@ public class NormalGame extends GameLogic {
                 int x = (int) (random.nextDouble() * (GameConfig.WINDOW_WIDTH - GameConfig.Sprite.ELITE_PLUS.width));
                 int y = 0;
                 EnemyAircraftFactory factory = EnemyAircraftFactoryManager.getFactory("ElitePlusEnemy");
-                enemyAircrafts.add(factory.createAircraft(x, y, difficultyLevel, random));
+                AbstractAircraft enemy = factory.createAircraft(x, y, difficultyLevel, random);
+                tuneSpawnedEnemy(enemy);
+                enemyAircrafts.add(enemy);
             }
         }
 
@@ -85,6 +99,7 @@ public class NormalGame extends GameLogic {
                 int x = (int) (random.nextDouble() * (GameConfig.WINDOW_WIDTH - GameConfig.Sprite.BOSS.width));
                 int y = 0;
                 Boss boss = new Boss(x, y, 2, 0, getBossHp());
+                tuneSpawnedEnemy(boss);
                 enemyAircrafts.add(boss);
                 lastBossScore = score;
                 bossScoreThreshold += GameConfig.BOSS_SCORE_STEP_NORMAL;

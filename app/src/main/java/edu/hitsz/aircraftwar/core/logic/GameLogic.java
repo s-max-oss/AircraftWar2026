@@ -96,6 +96,14 @@ public abstract class GameLogic implements BattleContext {
      */
     protected final Random random;
 
+    /**
+     * 每日挑战的今日修正；普通局为 {@code null}（S5 迭代）。
+     *
+     * <p>放在 GameLogic 而不是子类：英雄机火力/血量、射击周期、计分、敌机生成与
+     * 生成周期都要用同一组倍率，集中在这里只应用一次。
+     */
+    protected final DailyChallenge challenge;
+
     public GameLogic(String userName, int initialDifficulty, GameEvents events) {
         this(userName, initialDifficulty, events, new Random());
     }
@@ -106,9 +114,20 @@ public abstract class GameLogic implements BattleContext {
      * @param random 本局随机源；为 {@code null} 时退回随机
      */
     public GameLogic(String userName, int initialDifficulty, GameEvents events, Random random) {
+        this(userName, initialDifficulty, events, random, null);
+    }
+
+    /**
+     * 每日挑战构造器：在随机源之外再注入今日修正。
+     *
+     * @param challenge 今日修正；普通局传 {@code null}
+     */
+    public GameLogic(String userName, int initialDifficulty, GameEvents events, Random random,
+                     DailyChallenge challenge) {
         this.userName = userName;
         this.events = events;
         this.random = random == null ? new Random() : random;
+        this.challenge = challenge;
         this.gameStartTime = System.currentTimeMillis();
         this.enemiesKilled = 0;
         this.difficultyLevel = initialDifficulty;
@@ -117,6 +136,11 @@ public abstract class GameLogic implements BattleContext {
         heroAircraft = HeroAircraft.getInstance();
         // 重开要清的不只是 hp：maxHp（升级涨的）、道具剩余时长都在 HeroAircraft 里（S2 修）
         heroAircraft.resetForNewGame();
+        if (challenge != null) {
+            // 英雄机修正必须在 resetForNewGame 之后：reset 会把火力/血量还原成基准值。
+            heroAircraft.applyChallengeTuning(challenge.heroHpFactor(), challenge.heroPowerFactor());
+            shootHeroCycle *= challenge.heroShootCycleFactor();
+        }
 
         enemyAircrafts = new CopyOnWriteArrayList<>();
         heroBullets = new CopyOnWriteArrayList<>();
@@ -255,20 +279,20 @@ public abstract class GameLogic implements BattleContext {
                     if (enemyAircraft.notValid()) {
                         // 按敌机类型给分与经验，数值取自 GameConfig 分数表
                         if (enemyAircraft instanceof Boss) {
-                            score += GameConfig.SCORE_BOSS;
+                            score += applyScore(GameConfig.SCORE_BOSS);
                             levelManager.addExp(GameConfig.SCORE_BOSS);
                             events.onBossBgmStop();
                         } else if (enemyAircraft instanceof EliteProEnemy) {
-                            score += GameConfig.SCORE_ELITE_PRO;
+                            score += applyScore(GameConfig.SCORE_ELITE_PRO);
                             levelManager.addExp(GameConfig.SCORE_ELITE_PRO);
                         } else if (enemyAircraft instanceof ElitePlusEnemy) {
-                            score += GameConfig.SCORE_ELITE_PLUS;
+                            score += applyScore(GameConfig.SCORE_ELITE_PLUS);
                             levelManager.addExp(GameConfig.SCORE_ELITE_PLUS);
                         } else if (enemyAircraft instanceof EliteEnemy) {
-                            score += GameConfig.SCORE_ELITE;
+                            score += applyScore(GameConfig.SCORE_ELITE);
                             levelManager.addExp(GameConfig.SCORE_ELITE);
                         } else {
-                            score += GameConfig.SCORE_MOB;
+                            score += applyScore(GameConfig.SCORE_MOB);
                             levelManager.addExp(GameConfig.SCORE_MOB);
                         }
                         enemiesKilled++;
@@ -402,7 +426,48 @@ public abstract class GameLogic implements BattleContext {
 
     @Override
     public void addScore(int score) {
-        this.score += score;
+        // Bomb 清屏等路径也走同一个计分入口，保证"战功加成"一视同仁。
+        this.score += applyScore(score);
+    }
+
+    /**
+     * 计分入口：普通局原值，每日挑战按"战功加成"倍率放大。
+     *
+     * <p>只放大分数，不放大经验：否则高倍率增益会顺带加快升级节奏，让同一天的排名
+     * 多出一层与玩家水平无关的成长差。
+     */
+    protected int applyScore(int baseScore) {
+        if (challenge == null) {
+            return baseScore;
+        }
+        return (int) Math.round(baseScore * challenge.scoreFactor());
+    }
+
+    /**
+     * 敌机生成后的修正钩子（每日挑战：敌军加速 / 精英装甲）。
+     *
+     * <p>子类在把敌机加入列表前调用；普通局 challenge 为 {@code null}，方法直接返回。
+     */
+    protected void tuneSpawnedEnemy(AbstractAircraft enemy) {
+        if (challenge == null || enemy == null) {
+            return;
+        }
+        enemy.scaleSpeeds(challenge.enemySpeedFactor());
+        enemy.scaleHp(challenge.enemyHpFactor());
+    }
+
+    /**
+     * 生成周期修正钩子（每日挑战：增援不断）。子类在难度参数初始化完成后调用一次。
+     */
+    protected void applySpawnCycleModifier() {
+        if (challenge == null) {
+            return;
+        }
+        double factor = challenge.enemySpawnCycleFactor();
+        enemySpawnCycle *= factor;
+        eliteEnemySpawnCycle *= factor;
+        elitePlusEnemySpawnCycle *= factor;
+        eliteProEnemySpawnCycle *= factor;
     }
 
     // ==================== 渲染/结算所需状态 ====================

@@ -126,6 +126,20 @@ public abstract class AbstractFlyingObject {
         isValid = false;
     }
 
+    /**
+     * S5 每日挑战用：按倍率缩放速度（敌军加速）。
+     *
+     * <p>放在基类而不是各敌机里：横向/纵向速度是公共字段，倍率也该由一处统一应用。
+     * 倍率为 1 或非法值时不动，避免浮点误差改掉原速度。
+     */
+    public void scaleSpeeds(double factor) {
+        if (factor <= 0 || factor == 1.0) {
+            return;
+        }
+        speedX = (int) Math.round(speedX * factor);
+        speedY = (int) Math.round(speedY * factor);
+    }
+
     public boolean notValid() {
         return !this.isValid;
     }

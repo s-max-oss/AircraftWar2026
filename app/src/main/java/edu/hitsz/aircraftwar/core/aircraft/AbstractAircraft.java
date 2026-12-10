@@ -65,6 +65,20 @@ public abstract class AbstractAircraft extends AbstractFlyingObject {
         return maxHp;
     }
 
+    /**
+     * S5 每日挑战用：按倍率缩放血量（精英装甲），并把当前血量补满。
+     *
+     * <p>补满是有意的：敌机生成瞬间就应用，玩家看到的是"这一关的敌机就是这么耐打"，
+     * 不会出现"刚生成就残血"的怪异状态。
+     */
+    public void scaleHp(double factor) {
+        if (factor <= 0 || factor == 1.0) {
+            return;
+        }
+        maxHp = Math.max(1, (int) Math.round(maxHp * factor));
+        hp = maxHp;
+    }
+
     public int getSpeedX() {
         return speedX;
     }
