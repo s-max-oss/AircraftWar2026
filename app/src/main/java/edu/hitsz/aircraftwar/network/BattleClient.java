@@ -207,8 +207,15 @@ public final class BattleClient {
         send(message);
     }
 
-    public void sendDead() {
-        send(message(BattleProtocol.DEAD));
+    /**
+     * 阵亡上报。带上最终 score/kills，服务端不能再拿最多 100ms 前的 STATE 当最终成绩，
+     * 否则双方都死后的 OVER 可能按旧分数裁决，和本地结算页显示的分数对不上。
+     */
+    public void sendDead(int score, int kills) {
+        JsonObject message = message(BattleProtocol.DEAD);
+        message.addProperty(BattleProtocol.FIELD_SCORE, score);
+        message.addProperty(BattleProtocol.FIELD_KILLS, kills);
+        send(message);
     }
 
     public void leave() {

@@ -75,7 +75,10 @@ public final class BattleSession implements BattleClient.Listener {
             return;
         }
         selfDead = true;
-        client.sendDead();
+        // 死亡瞬间的本地成绩就是最终成绩；DEAD 必须带上它，不能等服务端用旧 STATE 猜。
+        GameLogic game = host.gameLogic();
+        client.sendDead(game == null ? 0 : game.getScore(),
+                game == null ? 0 : game.getEnemiesKilled());
         host.onSelfDeadHud();
     }
 
