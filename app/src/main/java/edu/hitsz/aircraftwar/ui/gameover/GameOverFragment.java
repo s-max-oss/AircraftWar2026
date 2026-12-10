@@ -15,6 +15,7 @@ import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 
 import edu.hitsz.aircraftwar.R;
+import edu.hitsz.aircraftwar.core.logic.ComboCounter;
 import edu.hitsz.aircraftwar.core.record.GameRecord;
 import edu.hitsz.aircraftwar.data.repository.RecordRepository;
 import edu.hitsz.aircraftwar.databinding.FragmentGameoverBinding;
@@ -79,6 +80,15 @@ public class GameOverFragment extends Fragment {
         binding.textDuration.setText(getString(R.string.gameover_duration_value,
                 durationSec / 60, durationSec % 60));
         binding.textDifficulty.setText(DifficultyLabels.of(requireContext(), difficulty));
+        int maxCombo = args == null ? 0
+                : args.getInt(GameFragment.GameOverArgs.MAX_COMBO, 0);
+        // 连击加分：2 连以上才展示加成百分比（1 连就是 1.0 倍，显示 +0% 反而噪音）。
+        if (maxCombo >= 2) {
+            binding.textCombo.setText(getString(R.string.gameover_combo_bonus,
+                    maxCombo, ComboCounter.bonusPercentFor(maxCombo)));
+        } else {
+            binding.textCombo.setText(getString(R.string.gameover_combo, maxCombo));
+        }
 
         int finalLevel = args == null ? difficulty
                 : args.getInt(GameFragment.GameOverArgs.FINAL_LEVEL, difficulty);

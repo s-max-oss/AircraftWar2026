@@ -1,6 +1,7 @@
 package edu.hitsz.aircraftwar.ui.menu;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -36,6 +37,10 @@ public class MainMenuFragment extends Fragment {
     /** 与大厅共用一份服务器地址：高级设置里改过 IP，每日挑战探活也跟着变。 */
     private static final String PREFS = "lobby";
     private static final String KEY_HOST = "host";
+    /** S5 增强：记住上次的难度与昵称，下次启动直接恢复。 */
+    private static final String MENU_PREFS = "menu";
+    private static final String KEY_DIFFICULTY = "difficulty";
+    private static final String KEY_PLAYER_NAME = "playerName";
 
     private FragmentMenuBinding binding;
     private int selectedDifficulty = GameFragment.DIFFICULTY_NORMAL;
@@ -100,7 +105,27 @@ public class MainMenuFragment extends Fragment {
                     .navigate(R.id.action_menu_to_daily, args);
         });
 
-        selectDifficulty(GameFragment.DIFFICULTY_NORMAL);
+        // S5 增强：恢复上次的昵称与难度（与音乐开关一样属于本地偏好）。
+        SharedPreferences menuPrefs = requireContext()
+                .getSharedPreferences(MENU_PREFS, Context.MODE_PRIVATE);
+        String savedName = menuPrefs.getString(KEY_PLAYER_NAME, "");
+        if (savedName != null && !savedName.isEmpty()) {
+            binding.inputPlayerName.setText(savedName);
+        }
+        selectDifficulty(menuPrefs.getInt(KEY_DIFFICULTY, GameFragment.DIFFICULTY_NORMAL));
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        // 离开主菜单时记住昵称；难度在 selectDifficulty 里即时保存。
+        if (binding != null) {
+            requireContext().getSharedPreferences(MENU_PREFS, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString(KEY_PLAYER_NAME,
+                            binding.inputPlayerName.getText().toString().trim())
+                    .apply();
+        }
     }
 
     @Override
@@ -177,13 +202,15 @@ public class MainMenuFragment extends Fragment {
         binding.switchMusic.setSelected(enabled);
     }
 
-    /** 选中态同时改变底色和可访问性状态。 */
+    /** 选中态同时改变底色和可访问性状态，并记住本次选择。 */
     private void selectDifficulty(int difficulty) {
         selectedDifficulty = difficulty;
         applySegment(binding.btnSimple, difficulty == GameFragment.DIFFICULTY_SIMPLE);
         applySegment(binding.btnNormal, difficulty == GameFragment.DIFFICULTY_NORMAL);
         applySegment(binding.btnHard, difficulty == GameFragment.DIFFICULTY_HARD);
         binding.textDifficultyDesc.setText(descriptionOf(difficulty));
+        requireContext().getSharedPreferences(MENU_PREFS, Context.MODE_PRIVATE)
+                .edit().putInt(KEY_DIFFICULTY, difficulty).apply();
     }
 
     private void applySegment(TextView button, boolean selected) {

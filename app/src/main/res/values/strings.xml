@@ -73,6 +73,8 @@
     <string name="gameover_player">飞行员 · %1$s</string>
     <string name="gameover_best">历史最佳 %1$d</string>
     <string name="gameover_new_record">新纪录</string>
+    <string name="gameover_combo">最高连击 ×%1$d</string>
+    <string name="gameover_combo_bonus">最高连击 ×%1$d · 得分加成 +%2$d%%</string>
 
     <!-- ===== 排行榜 / 记录页 ===== -->
     <string name="ranking_title">排行榜</string>

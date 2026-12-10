@@ -36,7 +36,8 @@ public class DailyChallengeViewModel extends ViewModel {
 
     private final RecordRepository repository;
     private final RankingApi api;
-    private final String day;
+    /** 当前日键；跨 0 点由页面调 {@link #switchDay(String)} 更新。 */
+    private String day;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
 
     private final MutableLiveData<List<GameRecord>> items =
@@ -78,6 +79,17 @@ public class DailyChallengeViewModel extends ViewModel {
      */
     public void syncPending() {
         DailyRankSync.sync(repository, api);
+    }
+
+    /**
+     * 跨 0 点换题：页面检测到日键变化后调用，之后 load() 拉取新一天的榜与修正。
+     */
+    public void switchDay(String newDay) {
+        if (newDay == null || newDay.isEmpty() || newDay.equals(day)) {
+            return;
+        }
+        day = newDay;
+        load();
     }
 
     /** 拉今日日榜 + 查今日最佳；重试按钮也走这里。 */

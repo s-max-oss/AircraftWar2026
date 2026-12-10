@@ -14,6 +14,7 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import edu.hitsz.aircraftwar.R;
 import edu.hitsz.aircraftwar.core.logic.DailyChallenge;
+import edu.hitsz.aircraftwar.core.logic.DailyDayTracker;
 import edu.hitsz.aircraftwar.core.logic.DailySeed;
 import edu.hitsz.aircraftwar.data.repository.RecordRepository;
 import edu.hitsz.aircraftwar.databinding.FragmentDailyBinding;
@@ -47,6 +48,8 @@ public class DailyChallengeFragment extends Fragment {
     private RecordListAdapter adapter;
     private DailyChallengeViewModel viewModel;
     private String dayKey;
+    /** 跨 0 点检测：停在页面过夜后回前台要换成新的一天。 */
+    private DailyDayTracker dayTracker;
     private String playerName;
 
     @Nullable
@@ -64,14 +67,10 @@ public class DailyChallengeFragment extends Fragment {
         ArcadeAccessibility.asButton(binding.btnBack);
         ArcadeAccessibility.asButton(binding.btnStart);
 
-        // 日期在页面创建时定住：跨 0 点重进页面会拿到新的 dayKey，这一页内不跳变。
-        dayKey = DailySeed.todayKey();
-        binding.textDay.setText(dayKey);
-        DailyChallenge today = DailyChallenge.of(dayKey);
-        binding.textBuffName.setText(today.buff().displayName());
-        binding.textBuffDesc.setText(today.buff().description());
-        binding.textDebuffName.setText(today.debuff().displayName());
-        binding.textDebuffDesc.setText(today.debuff().description());
+        // 日期在页面创建时定住；onResume 会用 DailyDayTracker 检查是否跨 0 点。
+        dayTracker = new DailyDayTracker(DailySeed.todayKey());
+        dayKey = dayTracker.currentDay();
+        bindDay(dayKey);
 
         Bundle args = getArguments();
         playerName = args == null ? null : args.getString(GameFragment.ARG_PLAYER_NAME);
@@ -132,9 +131,25 @@ public class DailyChallengeFragment extends Fragment {
         if (binding == null) {
             return;
         }
+        // 停在页面过夜：0 点后回前台，日期、修正、日榜、今日最佳一起换到新一天。
+        if (dayTracker != null && dayTracker.refresh(DailySeed.todayKey())) {
+            dayKey = dayTracker.currentDay();
+            bindDay(dayKey);
+            viewModel.switchDay(dayKey);
+        }
         // 回到页面刷新日榜，同时把断网期间打完的记录补传上去。
         viewModel.load();
         viewModel.syncPending();
+    }
+
+    /** 把某一天的日期与修正写到题面卡上；进页面与跨 0 点刷新复用。 */
+    private void bindDay(String day) {
+        binding.textDay.setText(day);
+        DailyChallenge today = DailyChallenge.of(day);
+        binding.textBuffName.setText(today.buff().displayName());
+        binding.textBuffDesc.setText(today.buff().description());
+        binding.textDebuffName.setText(today.debuff().displayName());
+        binding.textDebuffDesc.setText(today.debuff().description());
     }
 
     private void showStatus(String message, boolean clickable) {
