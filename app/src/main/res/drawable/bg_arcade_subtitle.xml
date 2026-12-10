@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 英文副标题胶囊：米白底 + 深墨粗描边 + 大圆角，与其他贴纸控件同一套描边语言。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/arcade_paper" />
+    <stroke
+        android:width="3dp"
+        android:color="@color/arcade_ink" />
+    <corners android:radius="14dp" />
+</shape>

@@ -71,18 +71,29 @@ public class DailyChallengeViewModel extends ViewModel {
         return myBest;
     }
 
+    /**
+     * 离线补传：把断网期间打完、尚未上传的日榜记录逐条传上去。
+     *
+     * <p>放在 ViewModel 里而不是页面里：主菜单与每日挑战页都会触发，逻辑只写一份。
+     */
+    public void syncPending() {
+        DailyRankSync.sync(repository, api);
+    }
+
     /** 拉今日日榜 + 查今日最佳；重试按钮也走这里。 */
-    public void load() {
-        if (Boolean.TRUE.equals(loading.getValue())) {
+    public void load() {        if (Boolean.TRUE.equals(loading.getValue())) {
             return;
         }
         loading.setValue(true);
         error.setValue(null);
 
         executor.execute(() -> {
-            int best = 0;
+            int best = -1;
             try {
-                best = repository.dailyBestScore(day);
+                // 0 分也算"打过"：先看有没有记录，再取最高分；-1 表示今天还没打。
+                if (repository.hasDailyRecord(day)) {
+                    best = repository.dailyBestScore(day);
+                }
             } catch (RuntimeException e) {
                 Log.e(TAG, "查询今日最佳失败 day=" + day, e);
             }

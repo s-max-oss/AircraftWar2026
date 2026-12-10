@@ -68,16 +68,17 @@
 
             <TextView
                 android:layout_width="wrap_content"
-                android:layout_height="26dp"
+                android:layout_height="28dp"
                 android:layout_gravity="center_horizontal"
-                android:layout_marginTop="2dp"
-                android:background="@color/arcade_ink"
+                android:layout_marginTop="3dp"
+                android:background="@drawable/bg_arcade_subtitle"
+                android:fontFamily="sans-serif-condensed"
                 android:gravity="center"
-                android:letterSpacing="0.15"
-                android:paddingHorizontal="14dp"
+                android:letterSpacing="0.12"
+                android:paddingHorizontal="16dp"
                 android:text="@string/lobby_subtitle"
-                android:textColor="@color/arcade_paper_light"
-                android:textSize="10sp"
+                android:textColor="@color/arcade_ink_soft"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -341,3 +342,4 @@
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>
+

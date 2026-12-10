@@ -24,29 +24,30 @@
     <string name="menu_music_off">开启音乐与音效</string>
     <string name="menu_difficulty_hint">选择难度</string>
     <string name="menu_daily">每日挑战</string>
-    <string name="menu_online_hint">网络不可用：联机对战与每日挑战需要连接服务器</string>
+    <string name="menu_online_hint">网络不可用：联机对战需要连接服务器</string>
     <string name="menu_battle_online">联机对战需要连接对战服务器</string>
 
     <!-- ===== S5 每日挑战 ===== -->
     <string name="daily_title">每日挑战</string>
     <string name="daily_subtitle">DAILY CHALLENGE</string>
     <string name="daily_date_label">日期（北京时间）</string>
-    <string name="daily_seed_label">全局种子</string>
+    <string name="daily_buff_label">今日增益</string>
+    <string name="daily_debuff_label">今日减益</string>
     <string name="daily_difficulty_label">固定难度</string>
     <string name="daily_difficulty_value">普通</string>
-    <string name="daily_rule">每天 00:00 换题；同一天所有玩家使用同一种子，所以敌人序列完全一致。</string>
+    <string name="daily_rule">每天 00:00 换题；同一组修正与种子全服一致。断网也能玩，成绩先存本地，联网后自动上传。</string>
     <string name="daily_start">开始挑战</string>
     <string name="daily_my_best">我的今日最佳 %1$d</string>
     <string name="daily_my_best_none">今日还没挑战，打一局试试</string>
     <string name="daily_board_title">今日日榜</string>
     <string name="daily_loading">正在拉取今日日榜…</string>
     <string name="daily_retry">点此重试</string>
-    <string name="daily_unavailable">网络不可用，每日挑战需要连接日榜服务器</string>
+    <string name="daily_offline">离线模式：可先挑战，联网后自动上传（点此重试）</string>
     <string name="daily_empty">今日还没有人上榜</string>
     <string name="daily_empty_hint">成为第一个挑战者</string>
     <string name="daily_count">%1$d 条</string>
     <string name="daily_badge">每日挑战 · %1$s</string>
-    <string name="game_daily_banner">每日挑战 · %1$s</string>
+    <string name="game_daily_banner">每日挑战 · %1$s · %2$s</string>
 
     <!-- ===== 游戏页 ===== -->
     <string name="game_pause">暂停</string>

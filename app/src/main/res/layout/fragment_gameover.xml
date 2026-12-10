@@ -47,15 +47,16 @@
 
             <TextView
                 android:layout_width="wrap_content"
-                android:layout_height="26dp"
+                android:layout_height="28dp"
                 android:layout_gravity="center_horizontal"
-                android:background="@color/arcade_ink"
+                android:background="@drawable/bg_arcade_subtitle"
+                android:fontFamily="sans-serif-condensed"
                 android:gravity="center"
-                android:letterSpacing="0.18"
-                android:paddingHorizontal="15dp"
+                android:letterSpacing="0.14"
+                android:paddingHorizontal="16dp"
                 android:text="@string/gameover_subtitle"
-                android:textColor="@color/arcade_paper_light"
-                android:textSize="10sp"
+                android:textColor="@color/arcade_ink_soft"
+                android:textSize="11sp"
                 android:textStyle="bold" />
 
             <!-- S5：每日挑战结算标记；普通局保持 GONE。 -->
@@ -309,3 +310,4 @@
         </LinearLayout>
     </ScrollView>
 </FrameLayout>
+

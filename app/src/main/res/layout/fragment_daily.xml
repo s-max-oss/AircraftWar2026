@@ -65,18 +65,19 @@
 
             <TextView
                 android:layout_width="wrap_content"
-                android:layout_height="26dp"
-                android:background="@color/arcade_ink"
+                android:layout_height="28dp"
+                android:background="@drawable/bg_arcade_subtitle"
+                android:fontFamily="sans-serif-condensed"
                 android:gravity="center"
                 android:letterSpacing="0.12"
-                android:paddingHorizontal="10dp"
+                android:paddingHorizontal="12dp"
                 android:text="@string/daily_subtitle"
-                android:textColor="@color/arcade_paper_light"
-                android:textSize="9sp"
+                android:textColor="@color/arcade_ink_soft"
+                android:textSize="10sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 今日题面：日期 / 全局种子 / 固定难度。种子与后端 /api/daily/seed 对账。 -->
+        <!-- 今日题面：日期 / 固定难度 / 今日增益 / 今日减益。种子是内部实现，不展示给玩家。 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -118,33 +119,6 @@
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/daily_seed_label"
-                        android:textColor="@color/arcade_ink_soft"
-                        android:textSize="10sp" />
-
-                    <TextView
-                        android:id="@+id/textSeed"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:autoSizeMaxTextSize="15sp"
-                        android:autoSizeMinTextSize="9sp"
-                        android:autoSizeStepGranularity="1sp"
-                        android:autoSizeTextType="uniform"
-                        android:maxLines="1"
-                        android:textColor="@color/arcade_ink"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
                     android:layout_weight="0.7"
                     android:gravity="end"
                     android:orientation="vertical">
@@ -161,9 +135,86 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="@string/daily_difficulty_value"
-                        android:textColor="@color/arcade_orange"
+                        android:textColor="@color/arcade_ink"
                         android:textSize="16sp"
                         android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- 今日修正：一增益一减益，让每天的"同一关"有记忆点。 -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="11dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/daily_buff_label"
+                        android:textColor="@color/arcade_ink_soft"
+                        android:textSize="10sp" />
+
+                    <TextView
+                        android:id="@+id/textBuffName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/arcade_green"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/textBuffDesc"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:textColor="@color/arcade_ink"
+                        android:textSize="10sp" />
+                </LinearLayout>
+
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="match_parent"
+                    android:alpha="0.3"
+                    android:background="@color/arcade_ink_soft" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="16dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/daily_debuff_label"
+                        android:textColor="@color/arcade_ink_soft"
+                        android:textSize="10sp" />
+
+                    <TextView
+                        android:id="@+id/textDebuffName"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/arcade_orange"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/textDebuffDesc"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:textColor="@color/arcade_ink"
+                        android:textSize="10sp" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -290,3 +341,4 @@
         </FrameLayout>
     </LinearLayout>
 </FrameLayout>
+

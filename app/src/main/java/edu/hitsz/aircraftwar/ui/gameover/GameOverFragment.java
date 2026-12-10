@@ -114,7 +114,7 @@ public class GameOverFragment extends Fragment {
             binding.textDailyBadge.setText(getString(R.string.daily_badge, dailyDay));
             binding.textDailyBadge.setVisibility(View.VISIBLE);
             viewModel.uploadDailyIfNeeded(new RankingApi(NetworkConfig.rankingBaseUrl(host)),
-                    dailyDay, playerName, score, difficulty);
+                    dailyDay, playerName, score, difficulty, recordTime);
         }
         // LiveData 只在该结算页可见时回调；旋转后 ViewModel 还在，不会重复入库。
         viewModel.bestResult().observe(getViewLifecycleOwner(), result -> {
@@ -191,7 +191,9 @@ public class GameOverFragment extends Fragment {
         } else {
             args.putInt(GameFragment.ARG_DIFFICULTY, difficulty);
         }
-        navController.navigate(R.id.action_menu_to_game, args);
+        // 直接导航到 destination 而不是 menu 上的 action：每日挑战的回退栈是
+        // menu → daily → game → gameover，pop 后当前页是 daily，找不到 action_menu_to_game。
+        navController.navigate(R.id.gameFragment, args);
     }
 
     private void backToMenu() {

@@ -19,6 +19,7 @@ import edu.hitsz.aircraftwar.network.NetworkConfig;
 import edu.hitsz.aircraftwar.network.RankingApi;
 import edu.hitsz.aircraftwar.ui.MainActivity;
 import edu.hitsz.aircraftwar.ui.common.ArcadeAccessibility;
+import edu.hitsz.aircraftwar.ui.daily.DailyRankSync;
 import edu.hitsz.aircraftwar.ui.game.GameFragment;
 
 /**
@@ -39,8 +40,10 @@ public class MainMenuFragment extends Fragment {
     private FragmentMenuBinding binding;
     private int selectedDifficulty = GameFragment.DIFFICULTY_NORMAL;
     /**
-     * S5：联机对战与每日挑战都依赖服务器（同一个服务端进程同时起 8888 Socket 与 8080 HTTP），
-     * 一次 {@code /health} 探活同时决定两个入口是否可用；断网置灰并说明原因。
+     * S5 迭代 2：探活只决定<strong>联机对战</strong>入口是否可用。
+     *
+     * <p>每日挑战断网也能打（种子与修正本地可算，成绩先存本地、联网后自动补传），
+     * 所以它不再受探活结果影响。
      */
     private boolean onlineAvailable = true;
     private boolean onlineCheckInFlight;
@@ -90,16 +93,11 @@ public class MainMenuFragment extends Fragment {
             }
         });
         binding.btnDaily.setOnClickListener(v -> {
-            if (onlineAvailable) {
-                Bundle args = new Bundle();
-                args.putString(GameFragment.ARG_PLAYER_NAME, currentPlayerName());
-                NavHostFragment.findNavController(this)
-                        .navigate(R.id.action_menu_to_daily, args);
-            } else {
-                // 置灰状态仍可点：点一下告诉玩家"为什么现在不能进"，而不是无响应。
-                Toast.makeText(requireContext(), R.string.daily_unavailable,
-                        Toast.LENGTH_SHORT).show();
-            }
+            // 每日挑战离线可玩：不检查联网状态，进页面后由页面自己提示"离线/联网补传"。
+            Bundle args = new Bundle();
+            args.putString(GameFragment.ARG_PLAYER_NAME, currentPlayerName());
+            NavHostFragment.findNavController(this)
+                    .navigate(R.id.action_menu_to_daily, args);
         });
 
         selectDifficulty(GameFragment.DIFFICULTY_NORMAL);
@@ -110,6 +108,16 @@ public class MainMenuFragment extends Fragment {
         super.onResume();
         // 每次回主菜单重新探活：服务端可能刚启动/刚关掉，不能只在启动时判断一次。
         checkOnlineAvailability();
+        // 联网后顺手补传断网期间打的每日挑战成绩（每日挑战页也会触发，有防重入）。
+        syncDailyRanks();
+    }
+
+    /** S5：主菜单触发一次日榜补传，让"联网后自动上榜"不必等到玩家再进每日挑战页。 */
+    private void syncDailyRanks() {
+        String host = requireContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(KEY_HOST, NetworkConfig.defaultHost());
+        DailyRankSync.sync(activity().records(),
+                new RankingApi(NetworkConfig.rankingBaseUrl(host)));
     }
 
     /**
@@ -147,8 +155,9 @@ public class MainMenuFragment extends Fragment {
         if (binding == null) {
             return;
         }
+        // 只有联机对战依赖服务器；每日挑战保持可用。
         binding.btnBattle.setAlpha(available ? 1f : 0.45f);
-        binding.btnDaily.setAlpha(available ? 1f : 0.45f);
+        binding.btnDaily.setAlpha(1f);
         binding.textOnlineHint.setVisibility(available ? View.GONE : View.VISIBLE);
     }
 

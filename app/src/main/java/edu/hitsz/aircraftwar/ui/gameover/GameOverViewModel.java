@@ -38,12 +38,15 @@ public class GameOverViewModel extends ViewModel {
 
     private final MutableLiveData<BestResult> bestResult = new MutableLiveData<>();
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
+    /** S5：日榜上传成功要把本地记录标记为已同步，所以仓库要在上传回调里可用。 */
+    private final RecordRepository repository;
     /** 云榜只传一次；ViewModel 旋转不重建，页面重建也不会重复上传。 */
     private boolean cloudUploaded;
     /** S5：日榜同样只传一次。 */
     private boolean dailyUploaded;
 
     public GameOverViewModel(RecordRepository repository, GameRecord record) {
+        this.repository = repository;
         // 先查旧最佳、再插入：顺序反了会把本局算进“历史最佳”，永远显示新纪录。
         // 两步放在同一个单线程任务里，避免查询与插入竞态；ViewModel 旋转不重建，
         // 所以配置变化不会重复插入（进程被杀重建的极端情况见 docs/05 §6）。
@@ -102,10 +105,11 @@ public class GameOverViewModel extends ViewModel {
      * S5：把每日挑战成绩异步上传到"该日的全服日榜"。
      *
      * <p>与总榜上传相互独立：每日挑战会同时上总榜（既有行为）与日榜。
-     * 失败只记日志——本地已入库，日榜晚一点仍可从每日挑战页看到"我的今日最佳"。
+     * 上传成功后把本地记录标记为 {@code synced=1}；失败只记日志——本地已入库，
+     * 下次进主菜单/每日挑战页会由 {@code DailyRankSync} 自动补传。
      */
     public void uploadDailyIfNeeded(RankingApi api, String day, String name, int score,
-                                    int difficulty) {
+                                    int difficulty, long recordTime) {
         if (dailyUploaded || day == null || day.isEmpty()) {
             return;
         }
@@ -114,11 +118,23 @@ public class GameOverViewModel extends ViewModel {
             @Override
             public void onSuccess(Boolean result) {
                 Log.i(TAG, "日榜上传成功 day=" + day);
+                // 回调在主线程：DB 写入回单线程 Executor（页面可能已经销毁，shutdown 后忽略）。
+                try {
+                    executor.execute(() -> {
+                        try {
+                            repository.markDailySynced(day, recordTime);
+                        } catch (RuntimeException e) {
+                            Log.e(TAG, "标记日榜已同步失败", e);
+                        }
+                    });
+                } catch (RuntimeException ignored) {
+                    // ViewModel 已清理，记录保持 synced=0，交给下次补传。
+                }
             }
 
             @Override
             public void onFailure(String message) {
-                Log.w(TAG, "日榜上传失败 day=" + day + ": " + message);
+                Log.w(TAG, "日榜上传失败 day=" + day + "（等待补传）: " + message);
             }
         });
     }

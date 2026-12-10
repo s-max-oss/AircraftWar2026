@@ -18,6 +18,7 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import edu.hitsz.aircraftwar.R;
 import edu.hitsz.aircraftwar.core.config.GameConfig;
+import edu.hitsz.aircraftwar.core.logic.DailyChallenge;
 import edu.hitsz.aircraftwar.core.logic.DailySeed;
 import edu.hitsz.aircraftwar.core.logic.GameEvents;
 import edu.hitsz.aircraftwar.core.logic.GameLogic;
@@ -124,9 +125,11 @@ public class GameFragment extends Fragment implements GameEvents {
         binding.gameContainer.addView(gameView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // 每日挑战在顶部挂一条横幅：玩家一眼知道"这一局是固定种子"。
+        // 每日挑战在顶部挂一条横幅：日期 + 今日修正，玩家一眼知道"这一局和平时不一样"。
         if (dailyMode) {
-            binding.textDailyBanner.setText(getString(R.string.game_daily_banner, dailyDay));
+            DailyChallenge today = DailyChallenge.of(dailyDay);
+            binding.textDailyBanner.setText(getString(R.string.game_daily_banner,
+                    dailyDay, today.bannerText()));
             binding.textDailyBanner.setVisibility(View.VISIBLE);
         }
 
@@ -230,9 +233,10 @@ public class GameFragment extends Fragment implements GameEvents {
             playerName = getString(R.string.menu_default_player);
         }
         if (dailyMode) {
-            // 每日挑战：固定普通难度 + 当日种子。同一日期、同一难度，敌人出生与掉落序列
-            // 在所有设备上完全一致（DailySeed 纯 Java，单测覆盖）。
-            return new NormalGame(playerName, this, DailySeed.randomFor(dailyDay));
+            // 每日挑战：固定普通难度 + 当日种子 + 今日修正。同一日期、同一难度，敌人出生、
+            // 掉落与修正序列在所有设备上完全一致（DailySeed / DailyChallenge 都是纯 Java，单测覆盖）。
+            return new NormalGame(playerName, this, DailySeed.randomFor(dailyDay),
+                    DailyChallenge.of(dailyDay));
         }
         int difficulty = args == null ? DIFFICULTY_NORMAL : args.getInt(ARG_DIFFICULTY, DIFFICULTY_NORMAL);
         switch (difficulty) {
