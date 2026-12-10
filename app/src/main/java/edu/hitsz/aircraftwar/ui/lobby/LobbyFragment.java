@@ -41,6 +41,18 @@ import edu.hitsz.aircraftwar.ui.game.GameFragment;
  *
  * <p>连接对象挂在 {@link MainActivity#battle()} 上：服务端把房间绑定在这条 Socket 上，
  * 跳游戏页时只切换 listener，不重新连接、不关闭 Socket。
+ *
+ * <p>大厅数据流（前后端第一条链路）：
+ * <pre>
+ *  创建房间：昵称/难度/高级设置 host ──▶ BattleClient.connectForCreate
+ *            ──▶ HELLO → CREATE{difficulty} ──▶ 服务端建房 ──▶ ROOM{roomId,1/2}
+ *            ──▶ 本页显示房号 + 等待层（可复制/取消）
+ *  加入房间：输入 6 位房号 ──▶ connectForJoin ──▶ HELLO → JOIN{roomId}
+ *            ──▶ 服务端校验（不存在/满员回 ERROR）──▶ ROOM{roomId,2/2}
+ *  开局：    服务端 START{difficulty,players} ──▶ onStart
+ *            ──▶ 把 listener 交给 BattleSession ──▶ 导航到游戏页（Socket 不关）
+ * </pre>
+ * 失败路径统一走 onError：重置连接、回主界面、红字提示（房号不存在/已满/已结束）。
  */
 public class LobbyFragment extends Fragment implements BattleClient.Listener {
 

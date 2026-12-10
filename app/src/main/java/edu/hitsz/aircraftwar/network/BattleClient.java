@@ -34,6 +34,19 @@ import edu.hitsz.aircraftwar.core.battle.BattleStateMachine;
  * </ul>
  *
  * <p>分帧：服务端一行一 JSON，{@code readLine()} 按换行切；发送用 {@code println} 补换行。
+ *
+ * <p>一条连接的生命周期（大厅建立、游戏页复用、结算页结束）：
+ * <pre>
+ *  LobbyFragment  connectForCreate/Join ──▶ Socket 建好 ──▶ HELLO ──▶
+ *                 CREATE{难度} 或 JOIN{房号} ──▶ 服务端回 ROOM（等待/已加入）
+ *  服务端 START   ──▶ 大厅 onStart ──▶ 跳游戏页；跳转前把 listener 交给
+ *                 GameFragment 的 BattleSession，Socket 不重连、不关闭
+ *  对局中         BattleSession 每 100ms sendState ──▶ 服务端 ──▶ OPPONENT 回调
+ *  结算           OVER ──▶ 状态机 onBattleOver ──▶ 页面跳结算页
+ * </pre>
+ * 注意：listener 交接必须"先 setListener(新页面) 再 navigate"，且旧页面销毁时
+ * 不能反向清空 listener——S4 联调出现过两端卡在"等待对手"，就是大厅销毁时
+ * 把游戏页的 listener 覆盖成了 null。
  */
 public final class BattleClient {
 

@@ -9,6 +9,14 @@ package edu.hitsz.aircraftwar.core.battle;
  *
  * <p>线程说明：本类不做线程切换，调用方（{@code BattleClient}）负责把所有事件
  * 投递到主线程后再进来；网络层只保证"同一时刻只有一个线程调它"。
+ *
+ * <p>阶段流转（"双方都死亡才结算"由这个图保证，页面不自己判断）：
+ * <pre>
+ *  DISCONNECTED ──connect()──▶ CONNECTING ──Socket 建好──▶ WAITING
+ *  WAITING ──START──▶ RUNNING
+ *  RUNNING ──自己阵亡且对手还活着──▶ ME_DEAD ──OVER──▶ OVER
+ *  RUNNING ──自己阵亡时对手已死──▶ 不跳阶段，等服务端 OVER（两端同时结算）
+ * </pre>
  */
 public final class BattleStateMachine {
 

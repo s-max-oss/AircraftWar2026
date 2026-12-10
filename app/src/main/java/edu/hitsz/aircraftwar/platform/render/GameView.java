@@ -63,7 +63,12 @@ public class GameView extends SurfaceView implements SurfaceHolder.Callback, Run
         this.touchController = new TouchController(game.getHeroAircraft(), this);
     }
 
-    /** S4：联机对手分数，转发给渲染器；传 -1 关闭对手板。 */
+    /**
+     * S4：联机对手分数，转发给渲染器；传 -1 关闭对手板。
+     *
+     * <p>数据流终点：BattleSession ──▶ GameFragment Host ──▶ 本方法 ──▶
+     * GameRenderer 的 volatile 字段；渲染线程每帧只读，不反写游戏状态。
+     */
     public void setOpponentState(int score, boolean alive) {
         renderer.setOpponentState(score, alive);
     }

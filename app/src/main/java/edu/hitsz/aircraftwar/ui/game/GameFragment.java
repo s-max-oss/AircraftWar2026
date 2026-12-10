@@ -141,6 +141,10 @@ public class GameFragment extends Fragment implements GameEvents {
      *
      * <p>对局内的网络行为（10 Hz 上报、阵亡等待、OVER 解析）都在
      * {@link BattleSession}，本页只负责把它映射到视图与导航。
+     *
+     * <p>数据流：服务端 START/OPPONENT/OVER ──▶ BattleClient（主线程回调）──▶
+     * BattleSession ──▶ 本页 Host 回调（HUD / 等待层 / 结算 Bundle）──▶ 渲染或导航。
+     * 规则集中在 BattleSession 与 BattleStateMachine，页面不自己判断胜负。
      */
     private void setupBattle() {
         String playerId = getArguments() == null ? ""

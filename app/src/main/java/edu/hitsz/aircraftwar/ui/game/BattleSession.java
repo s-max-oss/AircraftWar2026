@@ -20,6 +20,14 @@ import edu.hitsz.aircraftwar.network.BattleClient;
  *
  * <p>线程：所有入口都假定在主线程（{@link BattleClient} 已把回调切回主线程）；
  * 内部再 post 一次 handler 是为了让 10 Hz 计时器与页面生命周期解耦。
+ *
+ * <p>一局内的数据流（本类是把"页面状态"翻译成"协议报文"的那一层）：
+ * <pre>
+ *  GameLogic（本地 25Hz 逻辑）──每 100ms 读一次分数/血量──▶ STATE ──Socket──▶ 服务端
+ *  服务端 OPPONENT ──▶ onOpponentState ──▶ host.onOpponentHud(分数,存活)
+ *  自己阵亡 ──▶ DEAD 报文 + host.onSelfDeadHud()（页面进"等待对手"）
+ *  两端都死 ──▶ 服务端 OVER ──▶ onBattleOver ──▶ 拼 Bundle ──▶ 结算页
+ * </pre>
  */
 public final class BattleSession implements BattleClient.Listener {
 

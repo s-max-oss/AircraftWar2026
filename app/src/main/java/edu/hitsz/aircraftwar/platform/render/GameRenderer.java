@@ -194,7 +194,8 @@ public final class GameRenderer {
         canvas.drawRoundRect(12, 12, 213, 91, 14, 14, barPaint);
         canvas.drawRoundRect(299, 12, 500, 91, 14, 14, barPaint);
 
-        // S4 联机：对手分数板。非联机时 opponentScore=-1，不画。
+        // S4 联机：对手分数板。数据来自服务端 OPPONENT → BattleSession →
+        // GameView.setOpponentState → 本类 volatile 字段；非联机时 -1，不画。
         if (opponentScore >= 0) {
             canvas.drawRoundRect(12, 97, 213, 133, 12, 12, barPaint);
         }

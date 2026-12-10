@@ -7,6 +7,19 @@ package edu.hitsz.aircraftwar.core.battle;
  * 这样 {@code core/} 仍然零第三方依赖、可跑纯 JVM 单测。
  *
  * <p>协议口径见 {@code docs/18-S4网络对战实施计划.md} §3.3。
+ *
+ * <p>一次对局的数据流（两端对称，服务端只做转发与裁决）：
+ * <pre>
+ *  大厅  CREATE{difficulty} ──▶ 服务端生成房号，回 ROOM{roomId,status,players}
+ *        JOIN{roomId}      ──▶ 只加入已存在房间；不存在/满员回 ERROR{code}
+ *  开局  服务端 START{roomId,difficulty,players} ──▶ 两端本地各跑一局
+ *        （不同步敌人序列，只同步分数；难度以房主为准）
+ *  对局  客户端每 100ms 发 STATE{score,hp,kills,alive}
+ *        ──▶ 服务端原样转成 OPPONENT 推给对手（不做合并，保证低延迟）
+ *  死亡  DEAD ──▶ 服务端记一方死亡；先死者继续等，后死者触发 OVER
+ *  结算  OVER{winnerId,players[]} ──▶ 两端跳结算页，展示双方分数/存活/掉线
+ * </pre>
+ * 报文一行一 JSON（`\n` 分帧、UTF-8）；客户端与服务端常量必须同源改。
  */
 public final class BattleProtocol {
 
