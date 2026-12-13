@@ -4,8 +4,9 @@ package edu.hitsz.aircraftwar.core.battle;
  * 联机对局阶段。
  *
  * <pre>
- * DISCONNECTED -> CONNECTING -> WAITING(房间未满) -> RUNNING
- *      -> ME_DEAD(自己死亡、等待对手) -> OVER
+ * DISCONNECTED -> CONNECTING -> WAITING(房间未满) -> RUNNING -> OVER
+ * 状态机还定义 RUNNING -> ME_DEAD -> OVER，但当前正式路径未调用 onSelfDead；
+ * 自己死亡后的等待由 BattleSession 的局部标记与页面处理。
  * 任意阶段 -> DISCONNECTED(断线/服务端关闭)
  * </pre>
  *
@@ -21,7 +22,7 @@ public enum BattlePhase {
     WAITING,
     /** 对局进行中。 */
     RUNNING,
-    /** 自己已阵亡，等待对手阵亡/超时。 */
+    /** 状态机预留的本机阵亡等待阶段；当前正式路径未进入。 */
     ME_DEAD,
     /** 已收到 OVER，可以跳结算页。 */
     OVER
