@@ -39,7 +39,7 @@ public final class BattleClient {
 
     private static final String TAG = "BattleClient";
 
-    /** 页面要的事件；对局阶段由 {@link BattleStateMachine} 统一回调。 */
+    /** 大厅/游戏页实现此接口；ROOM 属于房间消息，其余对局事件由状态机转交。 */
     public interface Listener extends BattleStateMachine.Listener {
         void onConnected();
 
@@ -48,6 +48,7 @@ public final class BattleClient {
         void onClosed();
     }
 
+    /** 读线程只负责收字节；解析后的消息和页面回调都回到 Android 主线程。 */
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService sender = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "battle-sender");
@@ -55,6 +56,7 @@ public final class BattleClient {
         return thread;
     });
     private final BattleStateMachine stateMachine;
+    /** 连接可发送/继续心跳时为 true；close 或读循环退出时变为 false。 */
     private final AtomicBoolean running = new AtomicBoolean(false);
     private final Runnable pingTask = this::sendPing;
 
@@ -71,6 +73,7 @@ public final class BattleClient {
     private int pendingDifficulty = 2;
     private String pendingRoomId = "";
 
+    /** 由 Activity 为一次联机流程创建；初始 listener 通常是大厅页。 */
     public BattleClient(Listener listener) {
         this.listener = listener;
         this.stateMachine = new BattleStateMachine(new MainThreadListener());
@@ -81,25 +84,29 @@ public final class BattleClient {
         this.listener = listener;
     }
 
+    /** 返回本机在当前房间的身份，游戏页用它识别 OVER 中的胜者。 */
     public String playerId() {
         return playerId;
     }
 
+    /** 发送队列已关闭就表示此对象不可复用；重试需要 Activity 新建 BattleClient。 */
     public boolean isClosed() {
         return sender.isShutdown();
     }
 
+    /** 游戏页上报自己死亡等本地事件时使用同一个对局状态机。 */
     public BattleStateMachine stateMachine() {
         return stateMachine;
     }
 
+    /** 读取当前联机阶段，页面据此决定等待、对战或结算显示。 */
     public BattlePhase phase() {
         return stateMachine.phase();
     }
 
     // ==================== 连接 ====================
 
-    /** 建房：连接后发 CREATE，服务端生成房间号并回 ROOM。 */
+    /** 大厅建房入口：暂存身份/昵称/难度，连接成功后依次发送 HELLO、CREATE。 */
     public void connectForCreate(String host, int port, String playerId, String name, int difficulty) {
         this.playerId = playerId;
         this.name = name;
@@ -109,7 +116,7 @@ public final class BattleClient {
         startConnection(host, port);
     }
 
-    /** 加入：连接后发 JOIN；房间不存在/已满会收到 ERROR。 */
+    /** 大厅加房入口：暂存房号与身份，连接成功后依次发送 HELLO、JOIN。 */
     public void connectForJoin(String host, int port, String playerId, String name, String roomId) {
         this.playerId = playerId;
         this.name = name;
@@ -118,6 +125,7 @@ public final class BattleClient {
         startConnection(host, port);
     }
 
+    /** 先把阶段改为 CONNECTING，再开 battle-reader 线程；调用方不会在主线程等连接。 */
     private void startConnection(String host, int port) {
         stateMachine.onConnecting();
         Thread thread = new Thread(() -> runConnection(host, port), "battle-reader");
@@ -125,6 +133,7 @@ public final class BattleClient {
         thread.start();
     }
 
+    /** 后台建连并持续 readLine；每条 JSON 投递主线程分发，退出时统一关闭并通知页面。 */
     private void runConnection(String host, int port) {
         try {
             Socket newSocket = new Socket();
@@ -183,6 +192,7 @@ public final class BattleClient {
 
     // ==================== 发送 ====================
 
+    /** 组装 JOIN 消息；大厅用指定 roomId，连接建立后的自动加房也走此方法。 */
     public void join(String roomId, int difficulty) {
         JsonObject message = message(BattleProtocol.JOIN);
         message.addProperty(BattleProtocol.FIELD_ROOM_ID, roomId == null ? "" : roomId.trim());
@@ -197,7 +207,7 @@ public final class BattleClient {
         send(message);
     }
 
-    /** 对局中 10 Hz 上报（调用方负责节流）。 */
+    /** 组装本机分数/血量/击杀与存活状态；10 Hz 节流由 BattleSession 控制。 */
     public void sendState(int score, int hp, int kills, boolean alive) {
         JsonObject message = message(BattleProtocol.STATE);
         message.addProperty(BattleProtocol.FIELD_SCORE, score);
@@ -218,11 +228,13 @@ public final class BattleClient {
         send(message);
     }
 
+    /** 主动离房：排队发送 LEAVE 后立即关闭连接；该消息可能因关闭过快而未送达。 */
     public void leave() {
         send(message(BattleProtocol.LEAVE));
         close();
     }
 
+    /** 停止心跳、关闭 Socket 与发送队列；此 BattleClient 不能再用于下一次对局。 */
     public void close() {
         running.set(false);
         mainHandler.removeCallbacks(pingTask);
@@ -232,6 +244,7 @@ public final class BattleClient {
 
     // ==================== 内部 ====================
 
+    /** 连上后先报本机身份与昵称，服务端据此认识这条 Socket。 */
     private void sendHello() {
         JsonObject message = message(BattleProtocol.HELLO);
         message.addProperty(BattleProtocol.FIELD_PLAYER_ID, playerId);
@@ -239,6 +252,7 @@ public final class BattleClient {
         send(message);
     }
 
+    /** 连接期间每 5 秒排队发 PING；PONG 只用于保活，不改变页面。 */
     private void sendPing() {
         if (!running.get()) {
             return;
@@ -249,6 +263,7 @@ public final class BattleClient {
         mainHandler.postDelayed(pingTask, BattleProtocol.PING_INTERVAL_MS);
     }
 
+    /** 把已组装的 JSON 放进单线程发送队列；println 写 UTF-8 文本并补换行。 */
     private void send(JsonObject message) {
         if (!running.get()) {
             return;
@@ -269,6 +284,7 @@ public final class BattleClient {
         }
     }
 
+    /** 主线程按 type 分流：ROOM 交页面，START/成绩/结束等交状态机。 */
     private void dispatch(JsonObject message) {
         String type = message.has(BattleProtocol.FIELD_TYPE)
                 ? message.get(BattleProtocol.FIELD_TYPE).getAsString() : "";
@@ -315,17 +331,20 @@ public final class BattleClient {
         }
     }
 
+    /** 每条协议消息先放 type 字段，再由具体发送方法添加业务字段。 */
     private static JsonObject message(String type) {
         JsonObject message = new JsonObject();
         message.addProperty(BattleProtocol.FIELD_TYPE, type);
         return message;
     }
 
+    /** 可选字符串字段缺失或为 JSON null 时返回空字符串。 */
     private static String string(JsonObject object, String key) {
         return object.has(key) && !object.get(key).isJsonNull()
                 ? object.get(key).getAsString() : "";
     }
 
+    /** 关闭读循环使用的 Socket；异常仅代表清理失败，不再向页面抛出。 */
     private static void closeQuietly(Socket socket) {
         if (socket == null) {
             return;
@@ -337,7 +356,10 @@ public final class BattleClient {
         }
     }
 
-    /** 把 {@link BattleStateMachine} 的回调再切一次主线程，保证页面侧永远在主线程。 */
+    /**
+     * 把状态机事件投递给页面。每次任务执行时才读取当前 listener，
+     * 这样大厅跳游戏页后的 START/OVER 等事件交给新页面，避免投递时固定旧页面。
+     */
     private final class MainThreadListener implements BattleStateMachine.Listener {
 
         @Override
